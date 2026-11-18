@@ -1,0 +1,13 @@
+import pandas as pd
+import pytest
+from oc_congestion.batch import metadata_versions
+
+def test_mainline_version_ends_when_station_changes_type(tmp_path):
+    pd.DataFrame([{'ID':1,'Fwy':5,'Dir':'N','Type':'ML'}]).to_csv(tmp_path/'meta_2022_01_01.txt',sep='\t',index=False)
+    pd.DataFrame([{'ID':1,'Fwy':5,'Dir':'N','Type':'HV'}]).to_csv(tmp_path/'meta_2023_01_01.txt',sep='\t',index=False)
+    result=metadata_versions(tmp_path)
+    assert len(result)==1 and result.iloc[0].valid_to=='2023-01-01'
+
+def test_duplicate_station_snapshot_rejected(tmp_path):
+    pd.DataFrame([{'ID':1,'Fwy':5,'Dir':'N','Type':'ML'}]*2).to_csv(tmp_path/'meta_2022_01_01.txt',sep='\t',index=False)
+    with pytest.raises(ValueError,match='Duplicate'):metadata_versions(tmp_path)

@@ -1,0 +1,13 @@
+{
+  "start": "2025-10-06",
+  "end": "2025-10-17",
+  "observed_threshold": 80,
+  "speed_threshold": 35,
+  "minimum_episode_minutes": 15,
+  "daily_coverage": 0.9,
+  "period_coverage": 0.8,
+  "weekdays_only": true,
+  "dst_policy": "exclude_transition_days",
+  "spark_master": "local[2]",
+  "shuffle_partitions": 8
+}

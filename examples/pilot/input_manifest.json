@@ -1,0 +1,52 @@
+[
+  {
+    "file": "d12_text_station_5min_2025_10_06.txt.gz",
+    "bytes": 17501211,
+    "sha256": "ba2c4f4f98164a4092914b69c8cadb415e9819ea6009ca18001c1c18f1f65c0f"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_07.txt.gz",
+    "bytes": 17576318,
+    "sha256": "082c4298fd91b82114c546d7240415014e5ecf8a28b1f645b03e52af26f08fe5"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_08.txt.gz",
+    "bytes": 17578931,
+    "sha256": "75b6a3f5e1adefa7b0d075e94a61cc5664d1bea2c4279c146f5fabb531989b2a"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_09.txt.gz",
+    "bytes": 17596961,
+    "sha256": "97962a6d058bbfb02f4c6548a039c33c450e2f0e784d2829e33647d363e1dbab"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_10.txt.gz",
+    "bytes": 17542515,
+    "sha256": "d12b63f3246fe2c438bf4e8b954f9724c8ba28e3695a76bb3c41b7a56ea6a52d"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_13.txt.gz",
+    "bytes": 17464085,
+    "sha256": "3f29edc4165c45c185b18bc339b4782f302d0e04079fccab8cc8a78a42b9669a"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_14.txt.gz",
+    "bytes": 17417019,
+    "sha256": "dcc33d7b4d48d89e996578c3e98f23ba4f75ff7b6de37698ec82cacc2b9f06ef"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_15.txt.gz",
+    "bytes": 17535565,
+    "sha256": "781297169d311118af806ac0888e295823f50b816face87a899962824b52d424"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_16.txt.gz",
+    "bytes": 17620305,
+    "sha256": "bcf13ab660e5d3d0efc7524f690b709581b6add7bbed441c8d2a85ede4666394"
+  },
+  {
+    "file": "d12_text_station_5min_2025_10_17.txt.gz",
+    "bytes": 17677075,
+    "sha256": "7c7c3ddf662f7f0cb124aaf6c19ed988e0b505a9ce2b882a2fb68907cca2093d"
+  }
+]

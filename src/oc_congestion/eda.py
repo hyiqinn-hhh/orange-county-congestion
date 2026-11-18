@@ -1,0 +1,46 @@
+"""Reproducible source profiling and publication-quality figures."""
+import json
+from pathlib import Path
+import duckdb
+import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+def run(output):
+    root=Path(output).resolve();fig=root/'figures';fig.mkdir(exist_ok=True)
+    con=duckdb.connect();pattern=str(root/'traffic_5min/**/*.parquet').replace("'","''")
+    con.execute(f"CREATE VIEW traffic AS SELECT * FROM read_parquet('{pattern}')")
+    shape=con.execute('''SELECT count(*) AS records,count(DISTINCT station_id) AS stations,
+      count(DISTINCT date) AS dates,count(*) FILTER(WHERE usable) AS usable,
+      count(*) FILTER(WHERE percent_observed=0) AS zero_observed,
+      count(*) FILTER(WHERE speed IS NULL OR NOT isfinite(speed)) AS missing_speed,
+      count(*) FILTER(WHERE flow IS NULL OR NOT isfinite(flow)) AS missing_flow,
+      count(*) FILTER(WHERE speed<0 OR speed>100) AS implausible_speed,
+      count(*) FILTER(WHERE flow<0) AS negative_flow,
+      count(*) FILTER(WHERE occupancy IS NULL OR NOT isfinite(occupancy)) AS missing_occupancy,
+      count(*) FILTER(WHERE occupancy<0 OR occupancy>1) AS implausible_occupancy
+      FROM traffic''').df().iloc[0].to_dict()
+    quantiles=con.execute('''SELECT CASE WHEN usable THEN 'quality screen passed' ELSE 'quality screen failed' END AS quality,
+      count(*) AS n,quantile_cont(speed,[.01,.1,.5,.9,.99]) AS speed_quantiles,
+      quantile_cont(flow,[.01,.1,.5,.9,.99]) AS flow_quantiles,
+      quantile_cont(occupancy,[.01,.1,.5,.9,.99]) AS occupancy_quantiles
+      FROM traffic GROUP BY usable''').df()
+    quantiles.to_json(root/'distributions.json',orient='records',indent=2)
+    histogram=con.execute('''SELECT floor(speed/5)*5 AS mph,count(*) FILTER(WHERE usable) AS usable,
+      count(*) FILTER(WHERE NOT usable) AS unusable FROM traffic WHERE speed BETWEEN 0 AND 100 GROUP BY 1 ORDER BY 1''').df()
+    hours=con.execute('''SELECT hour(timestamp_local) AS hour,count(*) FILTER(WHERE usable AND speed<35)::DOUBLE/nullif(count(*) FILTER(WHERE usable),0) AS slow_share,
+      count(*) FILTER(WHERE usable) AS usable FROM traffic GROUP BY 1 ORDER BY 1''').df();hours.to_csv(root/'hourly_profile.csv',index=False)
+    days=pd.read_parquet(root/'station_day.parquet');rank=pd.read_parquet(root/'rankings.parquet')
+    plt.rcParams.update({'font.size':11,'axes.spines.top':False,'axes.spines.right':False,'figure.dpi':160})
+    plots=[]
+    def save(name):
+        plt.tight_layout();plt.savefig(fig/name,bbox_inches='tight');plt.close();plots.append(name)
+    plt.figure(figsize=(9,4));plt.bar(histogram.mph,histogram.usable,width=4,color='#177e89',label='Usable');plt.bar(histogram.mph,histogram.unusable,bottom=histogram.usable,width=4,color='#b7c2c8',label='Excluded by quality screen');plt.xlabel('Speed (mph)');plt.ylabel('Five-minute records');plt.legend();save('speed_distribution.png')
+    plt.figure(figsize=(9,4));plt.hist(days.coverage,bins=20,color='#177e89');plt.axvline(.9,color='#aa4925',linestyle='--',label='Daily coverage requirement');plt.xlabel('Usable share of expected intervals');plt.ylabel('Station-days');plt.legend();save('coverage_distribution.png')
+    plt.figure(figsize=(9,4));plt.plot(hours.hour,hours.slow_share*100,color='#177e89',marker='o');plt.xlabel('Hour in America/Los_Angeles');plt.ylabel('Usable intervals below 35 mph (%)');plt.xticks(range(0,24,2));save('time_of_day.png')
+    top=rank.head(10).iloc[::-1]
+    plt.figure(figsize=(9,5));plt.barh(top.Name+' ('+top.station_id.astype(str)+')',top.mean_episode_min,color='#177e89');plt.xlabel('Mean minutes in qualifying episodes per eligible day');save('top_sections.png')
+    plt.figure(figsize=(9,4));plt.hist(rank.recurrence,bins=11,color='#177e89');plt.xlabel('Eligible weekdays with at least one qualifying episode / eligible weekdays');plt.ylabel('Eligible sections');save('recurrence_distribution.png')
+    report={'shape_and_quality':{k:int(v) for k,v in shape.items()},'eligible_station_days':int(days.eligible.sum()),'station_days_including_missing':len(days),'sections_eligible':len(rank),'sections_with_episode':int(rank.congested_days.gt(0).sum()),'sections_with_episode_every_eligible_day':int(rank.congested_days.eq(rank.eligible_days).sum()),'figures':plots,'design_implications':['Keep imputation separate from absent records.','Use expected calendar days in recurrence eligibility.','Report excluded sections as unknown, not uncongested.','Treat speed and flow bounds as sensitivity choices.'],'limitations':['The observed-share field describes lane-point imputation, not a direct validation of speed.','The pilot is not a representative multiyear sample.','Station rankings may include multiple detectors on the same congestion corridor.']}
+    (root/'eda_report.json').write_text(json.dumps(report,indent=2));return report

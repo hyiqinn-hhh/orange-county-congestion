@@ -1,6 +1,7 @@
 """Research dashboard. Run: streamlit run app.py"""
 import json
 import os
+import time
 from pathlib import Path
 import pandas as pd
 import streamlit as st
@@ -19,6 +20,8 @@ def read_tables(directory):
     return pd.read_csv(sample/'rankings.csv'),None
 
 rank,daily=read_tables(str(root))
+if st.sidebar.button('Refresh results'):
+    st.cache_data.clear();st.rerun()
 start=rank.analysis_start.iloc[0];end=rank.analysis_end.iloc[0]
 st.caption(f'Historical analysis: {start} to {end}. Local analytical results. Live closure context is a separate, current source.')
 route=st.sidebar.selectbox('Freeway',['All']+sorted(rank.Fwy.unique().astype(int).tolist()))
@@ -41,11 +44,11 @@ with tabs[0]:
 with tabs[1]:
     if selected.empty:st.info('No sections match these filters.')
     else:
-        sid=st.selectbox('Section',selected.station_id.tolist(),format_func=lambda x:f"{x}: {selected[selected.station_id.eq(x)].Name.iloc[0]}")
-        row=selected[selected.station_id.eq(sid)].iloc[0]
+        sid=st.selectbox('Section',selected.station_version_id.tolist(),format_func=lambda x:f"{x}: {selected[selected.station_version_id.eq(x)].Name.iloc[0]}")
+        row=selected[selected.station_version_id.eq(sid)].iloc[0]
         st.write(f"{int(row.Fwy)} {row.Dir}, {row.Name}: {int(row.congested_days)} of {int(row.eligible_days)} eligible days with a qualifying episode.")
         if daily is not None:
-            d=daily[daily.station_id.eq(sid)].copy();d['date']=pd.to_datetime(d.date)
+            d=daily[daily.station_version_id.eq(sid)].copy();d['date']=pd.to_datetime(d.date)
             st.bar_chart(d.set_index('date')[['episode_minutes']]);st.dataframe(d[['date','coverage','eligible','episodes','episode_minutes','congested_flow']],hide_index=True)
         else:st.info('Run the batch pipeline for daily detail. The committed example contains summary results only.')
 with tabs[2]:
@@ -60,9 +63,13 @@ with tabs[3]:
     p=live/'latest.json'
     if p.exists():
         closures=pd.DataFrame(json.loads(p.read_text()))
+        age=time.time()-closures.fetched_epoch.max()
+        st.caption(f'Snapshot collected {age/60:.0f} minutes ago. Refresh results after the collector processes a new snapshot.')
+        if age>900:st.warning('The saved closure snapshot is over 15 minutes old.')
+        closures['record_age_min']=(time.time()-closures.source_epoch)/60
         if route!='All':closures=closures[closures.freeway.eq(route)]
         if direction!='All':closures=closures[closures.direction.eq(direction)]
-        st.dataframe(closures[['freeway','direction','begin_name','end_name','status','work','source_age_sec']],hide_index=True,use_container_width=True)
+        st.dataframe(closures[['freeway','direction','begin_name','end_name','status','work','record_age_min']],hide_index=True,use_container_width=True)
         st.caption('scheduled_window means the planned time window is open; it does not confirm that crews started work. Source timestamps are record modification times. Collection time and source time remain separate.')
     else:st.info('Start the collector and Structured Streaming consumer to show current context. No synthetic live records are displayed.')
 with tabs[4]:

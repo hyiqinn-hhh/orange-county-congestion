@@ -24,8 +24,10 @@ def metadata_versions(directory):
         frame["valid_from"]="-".join(m.groups());frame["metadata_file"]=p.name;parts.append(frame)
     if not parts: raise ValueError("No dated PeMS metadata files found")
     x=pd.concat(parts).sort_values(["ID","valid_from"])
-    # Include non-mainline configurations when defining version boundaries.
-    x["valid_to"]=x.groupby("ID").valid_from.shift(-1).fillna("9999-12-31")
+    # Complete snapshots end prior validity even when an ID disappears.
+    dates=sorted(x.valid_from.unique())
+    ends=dict(zip(dates,dates[1:]+['9999-12-31']))
+    x["valid_to"]=x.valid_from.map(ends)
     x=x[x.Type.eq("ML")].copy()
     x["station_id"]=x.ID.astype(int)
     x["station_version_id"]=x.station_id.astype(str)+"@"+x.valid_from
@@ -83,7 +85,10 @@ def run(raw_dir,metadata_dir,output,config,bronze_dir=None):
         meta.to_csv(out/"station_versions.csv",index=False)
         ms=spark.createDataFrame(meta[cols].fillna({"Name":""}).astype({"valid_from":str,"valid_to":str}))
         traffic=traffic.join(F.broadcast(ms),(traffic.station_id==ms.station_id)&(traffic.date>=F.to_date(ms.valid_from))&(traffic.date<F.to_date(ms.valid_to)),"left").drop(ms.station_id)
-        if traffic.filter("station_version_id IS NULL").limit(1).count(): raise ValueError("Missing historical metadata version: acquire correct dated snapshots")
+        unmatched=traffic.filter('station_version_id IS NULL')
+        unmatched.groupBy('station_id','source_freeway','source_direction').agg(F.count('*').alias('records'),F.min('date').alias('first_date'),F.max('date').alias('last_date')).toPandas().to_csv(out/'metadata_unmatched.csv',index=False)
+        unmatched_rows=unmatched.count()
+        traffic=traffic.filter('station_version_id IS NOT NULL')
         mismatched=traffic.filter((F.col("source_freeway")!=F.col("Fwy"))|(F.col("source_direction")!=F.col("Dir")))
         conflicts=mismatched.select("station_id","station_version_id","source_freeway","source_direction","Fwy","Dir").distinct()
         conflict_details=conflicts.toPandas()
@@ -110,7 +115,7 @@ def run(raw_dir,metadata_dir,output,config,bronze_dir=None):
         for name,frame in [("station_day",daily),("episodes",e),("rankings",summary)]:
             p=frame.withColumn("rule_id",F.lit(rules.rule_id)).withColumn("analysis_start",F.lit(rules.start)).withColumn("analysis_end",F.lit(rules.end)).toPandas()
             p.to_csv(out/f"{name}.csv",index=False);p.to_parquet(out/f"{name}.parquet",index=False)
-        audit={"source_rows":raw_rows,"mainline_rows":traffic.count(),"metadata_conflict_rows":conflict_rows,"metadata_conflict_versions":conflicts.count(),"files":len(files),"expected_weekdays":len(days),"missing_source_dates":sorted(day_strings-{m["date"] for m in manifest}),"dst_excluded_dates":dst,"eligible_sections":summary.count(),"episodes":e.count(),"rule_id":rules.rule_id,"spark_version":spark.version,"spark_master":rules.spark_master,"runtime_seconds":round(time.perf_counter()-started,3)}
+        audit={"source_rows":raw_rows,"mainline_rows":traffic.count(),"metadata_unmatched_rows":unmatched_rows,"metadata_conflict_rows":conflict_rows,"metadata_conflict_versions":conflicts.count(),"files":len(files),"expected_weekdays":len(days),"missing_source_dates":sorted(day_strings-{m["date"] for m in manifest}),"dst_excluded_dates":dst,"eligible_sections":summary.count(),"episodes":e.count(),"rule_id":rules.rule_id,"spark_version":spark.version,"spark_master":rules.spark_master,"runtime_seconds":round(time.perf_counter()-started,3)}
         (out/"run.json").write_text(json.dumps(audit,indent=2));return audit
     finally:
         spark.stop()

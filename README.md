@@ -10,7 +10,9 @@ an estimate of the benefit of a road investment.
 independently checked. Acquisition of the proposal's 2022–2025 weekday history is
 in progress. Do not describe the pilot as a four-year result. Current Caltrans
 closure snapshots have been processed through Spark Structured Streaming. The
-Atlas free cluster is provisioned; the independent MQL load/check is pending.
+Atlas free cluster contains the pilot station-days and summaries. Its independent
+MQL calculation matches all 562 eligible sections; Atlas Search has also been
+verified. All 260 weekdays in 2022 have been downloaded; 2023 acquisition is underway.
 
 ## Architecture
 
@@ -58,7 +60,9 @@ eligible days. Low-quality days are unknown; they are not zero-congestion days.
 
 ## Run
 
-Use Python 3.11 or 3.12 and Java 17 or 21. From this repository:
+Use Python 3.11 or 3.12 and Java 17 or 21. Keep the execution environment
+outside folders that a cloud-sync service can offload. Use the same Python
+interpreter for Spark workers (`PYSPARK_PYTHON`) as for the driver. From this repository:
 
 ```bash
 python -m venv .venv
@@ -78,6 +82,7 @@ oc-congestion batch --raw-dir data/raw --metadata-dir data/metadata \
 oc-congestion verify --output artifacts/pilot
 oc-congestion eda --output artifacts/pilot
 oc-congestion model --output artifacts/pilot
+oc-congestion check-model --output artifacts/pilot
 oc-congestion atlas-export --output artifacts/pilot
 ```
 
@@ -90,6 +95,7 @@ requires an empty output directory so a previous result is not silently replaced
 ```bash
 # Supply MONGODB_URI through your local environment; never paste it in a file.
 oc-congestion atlas-load --output artifacts/pilot
+oc-congestion atlas-search --output artifacts/pilot --query MacArthur1
 oc-congestion collect --root artifacts/live --polls 2 --interval 300
 oc-congestion stream --root artifacts/live
 streamlit run app.py

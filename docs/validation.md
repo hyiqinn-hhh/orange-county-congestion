@@ -27,8 +27,11 @@ traffic source says I-405 northbound while the available metadata says southboun
 The original check-in included that station; the revised result records the reason
 for the difference. Source values are not silently changed to make checks agree.
 
-Eighteen domain, metadata and sink tests passed in the development environment.
-Full-history validation and the Atlas comparison must still be executed before
-describing those parts as complete. The first streaming run processed one snapshot;
+Nineteen domain, metadata and sink tests passed in the development environment.
+The Atlas comparison independently matched all 562 pilot sections on eligible days,
+congested days, recurrence and mean duration, including the period-eligibility cohort.
+The model inputs and training-only baselines independently matched SQL for all 544
+held-out rows; a repeat run produced identical scores. Full-history validation
+remains pending. The first streaming run processed one snapshot;
 a checkpoint restart consumed the second, leaving 953 latest closures and 1,906
-distinct source revisions. A further restart should preserve those counts.
+distinct source revisions. The checkpoint and transactional sink are retained for another restart.

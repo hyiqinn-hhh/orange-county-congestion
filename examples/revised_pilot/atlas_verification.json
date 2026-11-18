@@ -1,0 +1,15 @@
+{
+  "sections_checked": 562,
+  "mismatches": 0,
+  "fields": [
+    "eligible_days",
+    "congested_days",
+    "recurrence",
+    "mean_episode_min"
+  ],
+  "store": "MongoDB Atlas",
+  "station_days_loaded": 10620,
+  "summary_documents_loaded": 562,
+  "period": "2025-10-06 through 2025-10-17",
+  "eligibility_cohort_matches": true
+}

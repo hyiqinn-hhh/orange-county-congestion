@@ -1,0 +1,9 @@
+{
+  "held_out_rows_checked": 544,
+  "baseline_and_source_max_error": 0.0,
+  "baseline_sql_excludes_test_date": true,
+  "review_threshold_matches": true,
+  "finite_scores": true,
+  "ground_truth_accuracy_claimed": false,
+  "repeat_run_max_score_error": 0.0
+}

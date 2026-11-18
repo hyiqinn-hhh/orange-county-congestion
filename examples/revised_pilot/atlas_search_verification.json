@@ -1,0 +1,16 @@
+{
+  "query": "MacArthur1",
+  "index": "section_names",
+  "documents": [
+    {
+      "station_id": 1222560,
+      "mean_episode_min": 407.5,
+      "recurrence": 1,
+      "Fwy": 55,
+      "Dir": "N",
+      "Name": "MACARTHUR1 OR MVDS"
+    }
+  ],
+  "count": 1,
+  "appliedLimits": []
+}

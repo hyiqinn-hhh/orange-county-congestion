@@ -1,0 +1,21 @@
+{
+  "sample_dates_cover_standard_and_daylight_time": true,
+  "checks": [
+    {
+      "date": "2022-01-03",
+      "source_first_timestamp": "2022-01-03T00:00:00",
+      "stored_first_timestamp": "2022-01-03T00:00:00",
+      "stored_last_timestamp": "2022-01-03T23:55:00",
+      "matches": true
+    },
+    {
+      "date": "2025-07-01",
+      "source_first_timestamp": "2025-07-01T00:00:00",
+      "stored_first_timestamp": "2025-07-01T00:00:00",
+      "stored_last_timestamp": "2025-07-01T23:55:00",
+      "matches": true
+    }
+  ],
+  "source_compressed_bytes": 17662602133,
+  "metadata_bytes": 651895
+}

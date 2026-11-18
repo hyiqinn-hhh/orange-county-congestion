@@ -104,7 +104,7 @@ b.metric(
     "Sections affected every eligible day",
     int(selected.congested_days.eq(selected.eligible_days).sum()),
 )
-c.metric("Historical window", f"{start} – {end}")
+c.metric("Sections with qualifying episodes", int(selected.congested_days.gt(0).sum()))
 tabs = st.tabs(
     [
         "Rankings",
@@ -180,13 +180,44 @@ with tabs[1]:
         st.write(
             f"{int(row.Fwy)} {row.Dir}, {row.Name}: {int(row.congested_days)} of {int(row.eligible_days)} eligible days with a qualifying episode."
         )
+        notes_file, notes_check = (
+            root / "mcp_explanations.json",
+            root / "explanation_verification.json",
+        )
+        if notes_file.exists() and notes_check.exists():
+            notes = json.loads(notes_file.read_text())
+            checked = json.loads(notes_check.read_text())
+            current_run_file = root / "atlas_export/run.json"
+            current_run = (
+                json.loads(current_run_file.read_text())["run_id"]
+                if current_run_file.exists()
+                else None
+            )
+            if (
+                notes["run_id"] == checked["run_id"] == current_run
+                and checked["unverified_numeric_tokens"] == 0
+            ):
+                note = next(
+                    (n for n in notes["explanations"] if n["section_id"] == sid), None
+                )
+                if note:
+                    with st.expander("Calculated summary"):
+                        st.write(note["text"])
+                        st.caption(
+                            "AI-assisted wording. Numeric claims checked against the analytical results."
+                        )
         if "mean_episode_count" in row and "mean_congested_flow" in row:
             duration, frequency, passages = st.columns(3)
             duration.metric(
                 "Episode minutes per eligible day", f"{row.mean_episode_min:.1f}"
             )
             frequency.metric(
-                "Episodes per eligible day", f"{row.mean_episode_count:.2f}"
+                "Episodes per eligible day",
+                (
+                    "<0.01"
+                    if 0 < row.mean_episode_count < 0.01
+                    else f"{row.mean_episode_count:.2f}"
+                ),
             )
             passages.metric(
                 "Recorded passages in episodes per day",
@@ -202,23 +233,42 @@ with tabs[1]:
                     "The compact example includes daily detail for the top ten sections. Run the pipeline for daily detail at every section."
                 )
             d["date"] = pd.to_datetime(d.date)
+            d = d.sort_values("date")
             plotted = d.set_index("date")[["episode_minutes"]].copy()
             plotted.loc[~d.set_index("date").eligible, "episode_minutes"] = float("nan")
-            st.bar_chart(plotted.rename(columns={"episode_minutes": "Episode minutes"}))
+            st.bar_chart(
+                plotted.rename(columns={"episode_minutes": "Episode minutes"}),
+                y_label="Minutes in qualifying episodes",
+            )
             st.caption(
                 "Days failing the observation requirement are gaps, not zero-congestion days."
             )
+            shown = d[
+                [
+                    "date",
+                    "coverage",
+                    "eligible",
+                    "episodes",
+                    "episode_minutes",
+                    "congested_flow",
+                ]
+            ].copy()
+            shown.loc[
+                ~shown.eligible, ["episodes", "episode_minutes", "congested_flow"]
+            ] = float("nan")
+            shown["coverage"] = (shown.coverage * 100).round(1)
+            shown["date"] = shown.date.dt.date
             st.dataframe(
-                d[
-                    [
-                        "date",
-                        "coverage",
-                        "eligible",
-                        "episodes",
-                        "episode_minutes",
-                        "congested_flow",
-                    ]
-                ],
+                shown.rename(
+                    columns={
+                        "date": "Date",
+                        "coverage": "Usable intervals (%)",
+                        "eligible": "Eligible day",
+                        "episodes": "Episodes",
+                        "episode_minutes": "Episode minutes",
+                        "congested_flow": "Recorded passages",
+                    }
+                ),
                 hide_index=True,
             )
         else:
@@ -229,16 +279,19 @@ with tabs[2]:
     st.write(
         "An interval is usable when observed lane points are at least 80%, speed is between 0 and 100 mph, and flow is nonnegative. An eligible day needs at least 90% usable intervals. Missing or unusable intervals break episodes."
     )
-    for name in [
-        "eda_report.json",
-        "verification.json",
-        "run.json",
-        "atlas_verification.json",
-        "sensitivity_report.json",
+    for name, label in [
+        ("eda_report.json", "Data profile"),
+        ("verification.json", "Independent calculation checks"),
+        ("run.json", "Analysis coverage"),
+        ("atlas_verification.json", "Database comparison"),
+        ("derived_measure_verification.json", "Frequency and volume checks"),
+        ("sensitivity_report.json", "Threshold comparisons"),
+        ("explanation_verification.json", "Summary fact checks"),
+        ("atlas_search_result.json", "Saved location-search example"),
     ]:
         p = root / name
         if p.exists():
-            with st.expander(name):
+            with st.expander(label):
                 st.json(json.loads(p.read_text()))
     st.warning(
         "Excluded stations are not necessarily uncongested. These observations cannot answer the question reliably for those sections."
@@ -264,6 +317,17 @@ with tabs[3]:
             closures = closures[closures.freeway.eq(route)]
         if direction != "All":
             closures = closures[closures.direction.eq(direction)]
+        closures["status"] = closures.status.map(
+            {
+                "active_reported": "Reported active",
+                "scheduled_window": "Within planned window",
+                "upcoming": "Scheduled",
+                "ended": "Reported ended",
+                "cancelled": "Cancelled",
+                "expired_or_unknown": "Expired or unknown",
+            }
+        ).fillna(closures.status)
+        closures["record_age_min"] = closures.record_age_min.round(1)
         st.dataframe(
             closures[
                 [
@@ -275,12 +339,22 @@ with tabs[3]:
                     "work",
                     "record_age_min",
                 ]
-            ],
+            ].rename(
+                columns={
+                    "freeway": "Freeway",
+                    "direction": "Direction",
+                    "begin_name": "From",
+                    "end_name": "To",
+                    "status": "Status",
+                    "work": "Work",
+                    "record_age_min": "Source revision age (min)",
+                }
+            ),
             hide_index=True,
             use_container_width=True,
         )
         st.caption(
-            "scheduled_window means the planned time window is open; it does not confirm that crews started work. Source timestamps are record modification times. Collection time and source time remain separate."
+            "A planned window does not confirm active work. Source revision time and collection time remain separate."
         )
     else:
         st.info(
@@ -298,6 +372,10 @@ with tabs[4]:
             if identity in scores
             else scores[scores.station_id.isin(selected.station_id)]
         )
+        if scores.empty:
+            st.info(
+                "No held-out scores match these filters. A section needs sufficient coverage on the test date and an earlier baseline."
+            )
         st.dataframe(
             scores[
                 [
@@ -308,10 +386,25 @@ with tabs[4]:
                     "anomaly_score",
                     "review_flag",
                 ]
-            ],
+            ]
+            .round({"anomaly_score": 3})
+            .rename(
+                columns={
+                    "station_id": "Station",
+                    "date": "Test date",
+                    "episode_minutes": "Episode minutes",
+                    "episode_minutes_median": "Earlier median minutes",
+                    "anomaly_score": "Unusualness score",
+                    "review_flag": "Review flag",
+                }
+            ),
             hide_index=True,
         )
-        st.json(json.loads((root / "model_report.json").read_text()))
+        st.caption(
+            "The table follows the ranking filters. Higher scores indicate more unusual observations."
+        )
+        with st.expander("Full model run details"):
+            st.json(json.loads((root / "model_report.json").read_text()))
     else:
         st.info("Run the model step to produce held-out scores.")
 with tabs[5]:
@@ -322,12 +415,41 @@ with tabs[5]:
     if p.exists() and p.stat().st_size > 1:
         comparison = pd.read_csv(p)
         if len(comparison):
+            st.caption(
+                f"Fixed cohort: {int(comparison.sections.iloc[0])} locations across all routes. Sidebar filters do not change this annual comparison."
+            )
+            comparison["year"] = comparison.year.astype(str)
             st.line_chart(
                 comparison.set_index("year")[["mean_episode_min"]].rename(
                     columns={"mean_episode_min": "Minutes per eligible weekday"}
-                )
+                ),
+                y_label="Minutes per eligible weekday",
             )
-            st.dataframe(comparison, hide_index=True)
+            annual_display = comparison.copy()
+            annual_display["mean_recurrence"] = (
+                annual_display.mean_recurrence * 100
+            ).round(1)
+            annual_display = annual_display.round(
+                {
+                    "mean_episode_min": 1,
+                    "mean_episode_count": 2,
+                    "mean_congested_flow": 0,
+                }
+            )
+            st.dataframe(
+                annual_display.rename(
+                    columns={
+                        "year": "Year",
+                        "sections": "Locations",
+                        "eligible_section_days": "Eligible location-days",
+                        "mean_recurrence": "Mean recurrence (%)",
+                        "mean_episode_min": "Minutes per eligible day",
+                        "mean_episode_count": "Episodes per eligible day",
+                        "mean_congested_flow": "Passages per eligible day",
+                    }
+                ),
+                hide_index=True,
+            )
         else:
             st.info("No common cohort meets the coverage requirements in every year.")
     else:

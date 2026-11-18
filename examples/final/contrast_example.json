@@ -1,0 +1,14 @@
+[
+  {
+    "section_id":"1210551:6a82b3d21c64",
+    "station_id":1210551,
+    "Name":"ALISO 3",
+    "Fwy":73,
+    "Dir":"S",
+    "eligible_days":847,
+    "congested_days":1,
+    "recurrence":0.0011806375,
+    "mean_episode_min":0.0885478158,
+    "maximum_day_minutes":75
+  }
+]

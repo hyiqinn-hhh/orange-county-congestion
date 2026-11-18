@@ -1,0 +1,8 @@
+{
+  "official_available_weekday_files": 1042,
+  "all_official_byte_counts_match": true,
+  "missing_source_weekdays": [
+    "2025-11-28"
+  ],
+  "expected_calendar_weekdays": 1043
+}

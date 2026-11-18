@@ -52,6 +52,9 @@ def run(output):
         """SELECT floor(speed/5)*5 AS mph,count(*) FILTER(WHERE usable) AS usable,
       count(*) FILTER(WHERE NOT usable) AS unusable FROM traffic WHERE speed BETWEEN 0 AND 100 GROUP BY 1 ORDER BY 1"""
     ).df()
+    histogram.rename(columns={"unusable": "excluded"}).to_csv(root / "speed_histogram.csv", index=False)
+    con.execute("""SELECT year(timestamp_local) AS year, count(*) AS records,
+        count(*) FILTER (WHERE usable) AS usable FROM traffic GROUP BY 1 ORDER BY 1""").df().to_csv(root / "quality_by_year.csv", index=False)
     hours = con.execute(
         f"""SELECT hour(timestamp_local) AS hour,count(*) FILTER(WHERE usable AND speed<{threshold})::DOUBLE/nullif(count(*) FILTER(WHERE usable),0) AS slow_share,
       count(*) FILTER(WHERE usable) AS usable FROM traffic GROUP BY 1 ORDER BY 1"""

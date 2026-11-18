@@ -1,0 +1,17 @@
+[
+  {
+    "file": "d12_text_meta_2021_05_18.txt",
+    "bytes": 210809,
+    "sha256": "b04653604a08aec8018a977f3c2d109a6c8cff47779e70c3cd5da809fabe1ff2"
+  },
+  {
+    "file": "d12_text_meta_2023_09_21.txt",
+    "bytes": 223786,
+    "sha256": "c544178622f0e3bb015f1aaa1b22b092f29588e0bd383172b6cef75d9185bd47"
+  },
+  {
+    "file": "d12_text_meta_2023_12_05.txt",
+    "bytes": 217300,
+    "sha256": "508937509227cfdd9dc70c2b144f31a39c56268a6f0b2eb4da607cf0ecce04df"
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "batches": 5,
+  "revision_rows": 5171,
+  "latest_known_rows": 1037,
+  "current_snapshot_rows": 1029,
+  "polls": 5,
+  "checkpoint_restart_unchanged": true,
+  "duplicate_rows_added_on_restart": 0,
+  "last_change_removed": 2,
+  "last_change_added": 0,
+  "snapshot_polls": [
+    {
+      "fetched_epoch": 1795034593.937788,
+      "records": 1037
+    },
+    {
+      "fetched_epoch": 1795035364.082158,
+      "records": 1037
+    },
+    {
+      "fetched_epoch": 1795035764.934753,
+      "records": 1037
+    },
+    {
+      "fetched_epoch": 1795036067.709323,
+      "records": 1031
+    },
+    {
+      "fetched_epoch": 1795036739.460371,
+      "records": 1029
+    }
+  ],
+  "scope": "Five actual public Caltrans feed snapshots, processed by Structured Streaming. New files arrived while the continuous consumer was active."
+}

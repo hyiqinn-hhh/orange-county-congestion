@@ -1,0 +1,25 @@
+{
+  "model": "IsolationForest",
+  "section_identity": "section_id",
+  "features": [
+    "episode_minutes",
+    "longest_episode_min",
+    "congested_flow"
+  ],
+  "train_start": "2022-01-03",
+  "train_end": "2025-12-30",
+  "test_date": "2025-12-31",
+  "training_rows": 606965,
+  "held_out_rows": 581,
+  "review_flags": 46,
+  "threshold": 0.6029698780304816,
+  "chronological_split": true,
+  "test_in_training": false,
+  "ground_truth_labels_available": false,
+  "interpretation": "An unusual station-day relative to an earlier station baseline. This does not identify incidents, causes, or a calibrated probability.",
+  "checks": {
+    "finite_scores": true,
+    "scores_reproducible_seed": 32030,
+    "source_row_key_unique": true
+  }
+}

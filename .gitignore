@@ -16,3 +16,6 @@ data/
 *.parquet
 *.mp4
 *.zip
+
+# Small, complete derived final results are intentionally versioned.
+!examples/final/*.parquet

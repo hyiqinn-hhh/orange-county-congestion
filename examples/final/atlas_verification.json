@@ -1,0 +1,12 @@
+{
+  "sections_checked": 321,
+  "fields": [
+    "eligible_days",
+    "congested_days",
+    "recurrence",
+    "mean_episode_min"
+  ],
+  "mismatches": 0,
+  "store": "MongoDB Atlas",
+  "run_id": "e767e93aef3535156cb457b5"
+}

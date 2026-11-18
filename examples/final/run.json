@@ -1,0 +1,19 @@
+{
+  "source_rows": 766856056,
+  "mainline_rows": 314168311,
+  "metadata_unmatched_rows": 35,
+  "metadata_conflict_rows": 62942,
+  "metadata_conflict_versions": 1,
+  "files": 1042,
+  "expected_weekdays": 1043,
+  "missing_source_dates": [
+    "2025-11-28"
+  ],
+  "dst_excluded_dates": [],
+  "eligible_sections": 321,
+  "episodes": 305613,
+  "rule_id": "cde387f4b2b1e8c6",
+  "spark_version": "3.5.3",
+  "spark_master": "local[2]",
+  "runtime_seconds": 1561.519
+}

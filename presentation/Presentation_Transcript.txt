@@ -1,0 +1,78 @@
+Narration uses the macOS Samantha synthetic voice. Application images show real project views.
+
+[00:00] Recurring freeway congestion
+in Orange County
+
+My project examines recurring freeway congestion in Orange County. A single severe day can attract attention, but it does not tell us whether the same location experiences congestion throughout the week. I use four years of five-minute detector observations to distinguish those patterns. The final product is a shortlist of monitored mainline locations for operational review, with the observation coverage and measurement assumptions visible alongside the results.
+
+[00:32] Sections for operational review
+
+The intended audience is transportation planners and traffic operations staff. Their decision is where to investigate first. I rank locations by the share of sufficiently observed weekdays with a qualifying congestion episode. Duration and recorded traffic volume provide additional context. A useful answer also identifies where the data cannot support a reliable comparison. These are detector-associated locations. Several adjacent detectors may describe the same congestion corridor, so the shortlist does not count independent bottlenecks or estimate the benefits of a road project.
+
+[01:13] Sources and access
+
+The historical source is the PeMS District Twelve Station Five-Minute archive. I downloaded all one thousand forty-two available weekday files for 2022 through 2025 through an authenticated browser session. The calendar contains one additional weekday, November twenty-eighth, 2025, which is absent from the archive. I retain it in the coverage denominator. Three dated metadata snapshots support historical station joins. The live source is Caltrans lane-closure JSON. I poll at five-minute intervals and preserve both source revision time and collection time.
+
+[01:55] Working pipeline
+
+Spark handles the historical metadata joins, observation screens and consecutive-interval episode logic. It writes date-partitioned Parquet rather than keeping the full history in memory. Duck D B independently reconstructs the calculations from the numeric fields. Mongo D B Atlas stores compact monthly section profiles and recomputes the ranking metrics with an aggregation pipeline. The dashboard serves that verified query snapshot, with local Parquet for detailed daily views. A separate Structured Streaming branch processes the public closure feed through a checkpointed, transactional sink. This execution uses two local Spark threads and the Atlas free tier.
+
+[02:42] Data model and analytical grain
+
+The model separates a station configuration from a stable monitored location. Metadata versions provide the correct route and direction for each observation date. A physical section key combines the station identifier with its route, direction and network position. A rename at the same position stays together, while a relocation creates a different section. Five-minute observations produce episodes and calendar station-days. Missing days remain in the calendar. Monthly additive counts make the Atlas documents compact. Rule and source-run identifiers prevent results from different assumptions or archive revisions from mixing.
+
+[03:26] Observation coverage limits the ranking
+
+The pipeline retained 314,168,311 mainline observations after the date and metadata checks. Numeric speed and flow fields contain no missing values, yet 34.1 percent of records report zero observed lane points. Completeness therefore does not establish observation quality. I require at least eighty percent observed lane points, and at least ninety percent usable intervals within a day. A location needs eligible days on at least eighty percent of the entire calendar to enter the ranking. This leaves three hundred twenty-one locations.
+
+[04:08] Speed distribution and the quality screen
+
+The speed distribution separates observations that pass the quality screen from those excluded. The bars use five-mile-per-hour bins and counts in millions. The E D A also profiles occupancy, flow, missing values and implausible numeric values. No retained records fall outside the selected speed, flow or occupancy bounds. The larger concern is imputation. Keeping the excluded records in the analytical files makes that distinction visible and allows the observation threshold to be tested later.
+
+[04:44] Time of day
+
+This profile pools usable five-minute records by California local hour. The highest share below thirty-five miles per hour occurs in the 17 o clock hour. This is an exploratory interval measure. The episode calculations additionally require at least fifteen consecutive minutes below the threshold, with missing or unusable records breaking a run. The distinction matters because a short low-speed observation alone does not establish a sustained episode.
+
+[05:15] Recurring congestion and an isolated day
+
+Imperial One on westbound State Route Ninety-One ranks first. It has episodes on eight hundred forty-five of eight hundred seventy-seven eligible weekdays, averaging about two hundred twenty-one episode minutes per eligible day. Tustin Ranch northbound and Main One southbound on Interstate Five follow. Aliso Three provides an illustrative contrast. It meets the coverage rule, but has only one affected weekday, with seventy-five episode minutes. That example shows why a single day and a recurring operational pattern produce different priorities. Passage counts describe traffic at a detector, so adjacent locations can count the same traveler.
+
+[06:01] Changes within a fixed set of locations
+
+The annual comparison holds location membership fixed. One hundred twenty-seven locations meet the coverage rule in every year, and each location receives equal weight. Mean episode time rises from thirteen point zero minutes per eligible weekday in 2022 to eighteen point nine in 2025, an increase of about 45 percent. The values increase in each intervening year. This is a descriptive result for the qualified cohort. It does not isolate changes in demand, roadway configuration or which individual days have sufficient observations.
+
+[06:41] The shortlist depends on the threshold
+
+I change one measurement choice at a time. Tightening the observed-share requirement to ninety percent reduces the eligible cohort from three hundred twenty-one to two hundred eighty-eight, while retaining nine of the baseline top ten. A forty-mile-per-hour cutoff and a twenty-minute minimum also retain nine. The thirty-mile-per-hour cutoff retains only five. That sensitivity is material. The baseline is useful for screening, but the choice between frequent moderate slowdowns and deeper congestion should remain explicit.
+
+[07:17] Independent calculations agree
+
+The checks cover the complete output, rather than a few convenient examples. Independent Duck D B SQL reconstructs every episode from the numeric observations and verifies the daily eligibility rules. All one million ninety-three thousand seven hundred eighty-eight station-days and three hundred five thousand six hundred thirteen episodes agree. Mongo D B then recomputes the cohort, affected-day counts, recurrence and mean duration from monthly profiles. All three hundred twenty-one qualified locations match. The example here is Imperial One. An indexed section lookup examines one key and one document.
+
+[08:01] AI assistance and checks
+
+The model is an Isolation Forest trained on earlier eligible station-days. The held-out date is December thirty-first, 2025, with five hundred eighty-one scored rows and forty-six review flags. The baseline and model inputs independently match SQL, with the test date excluded from training. I also retrieved three hotspot summaries through MongoDB M C P and checked all twenty-four numerical claims against the analytical results. These are review aids. There are no incident labels available to claim incident-classification accuracy or calibrated risk probabilities.
+
+[08:42] Working application and live updates
+
+The live branch processed five actual Caltrans snapshots, including new files arriving while the continuous consumer was active. The latest snapshot contains one thousand twenty-nine records. The sink preserves five thousand one hundred seventy-one source revisions while keeping current membership separate from older known closures. Restarting from the same checkpoint adds no duplicate rows and leaves the state unchanged. I will now show the application views captured from that working pipeline.
+
+[09:16] Dashboard ranking
+
+Here is the working dashboard. The complete ranking contains three hundred twenty-one eligible locations, and two hundred sixty-three have at least one qualifying episode. The ranking values come from the verified MongoDB query snapshot. The sidebar filters names, freeway and direction.
+
+[09:37] Daily section detail
+
+Opening Imperial One shows the daily episode durations behind its ranking. Gaps indicate days below the observation requirement. The detailed table keeps eligibility visible, and the section view separates daily duration, episode frequency and detector passages.
+
+[09:57] Matched annual comparison
+
+The annual view uses the fixed one hundred twenty-seven-location cohort across all routes. It displays the yearly values and the corresponding eligible location-day counts, so changes in the set of locations cannot silently drive the trend.
+
+[10:14] Live closure context
+
+The closure view shows the last real Caltrans snapshot and its collection age. Planned windows and reported activity remain distinct. These current reports provide corridor context. They do not establish the causes of congestion observed during the historical period.
+
+[10:33] Conclusions for operational review
+
+The main conclusion is that repeated congestion is concentrated at identifiable monitored locations. Imperial One westbound on State Route Ninety-One and the Interstate Five locations at Tustin Ranch and Main One are clear starting points for operational review. The fixed-cohort comparison also shows increasing episode duration across the four years. The boundaries of that conclusion matter. Coverage excludes many locations, the speed threshold changes the shortlist, and adjacent detectors may share the same congestion corridor. The deliverable is a reproducible, checked screening analysis that supports a more focused investigation.

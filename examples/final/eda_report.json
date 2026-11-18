@@ -1,0 +1,82 @@
+{
+  "annual_comparison": {
+    "cohort_sections": 127,
+    "weighting": "Equal weight per physical section; each must pass period coverage in every calendar year represented",
+    "summary": [
+      {
+        "year": 2022,
+        "sections": 127,
+        "eligible_section_days": 30186,
+        "mean_recurrence": 0.1493574641166848,
+        "mean_episode_min": 13.01376497440471,
+        "mean_episode_count": 0.2932145866000559,
+        "mean_congested_flow": 1111.986276936245
+      },
+      {
+        "year": 2023,
+        "sections": 127,
+        "eligible_section_days": 30755,
+        "mean_recurrence": 0.16757484174582962,
+        "mean_episode_min": 15.13913846006554,
+        "mean_episode_count": 0.3311037784307534,
+        "mean_congested_flow": 1284.9331992729979
+      },
+      {
+        "year": 2024,
+        "sections": 127,
+        "eligible_section_days": 31210,
+        "mean_recurrence": 0.18083725121843786,
+        "mean_episode_min": 16.742584402641167,
+        "mean_episode_count": 0.36093949484871407,
+        "mean_congested_flow": 1477.8208720541004
+      },
+      {
+        "year": 2025,
+        "sections": 127,
+        "eligible_section_days": 30901,
+        "mean_recurrence": 0.19562064691276407,
+        "mean_episode_min": 18.933095372604843,
+        "mean_episode_count": 0.40797336332839956,
+        "mean_congested_flow": 1622.0116175375335
+      }
+    ]
+  },
+  "distribution_quantile_method": "DuckDB approximate t-digest quantiles; counts and ranking metrics are exact except the separately labeled Spark approximate median",
+  "shape_and_quality": {
+    "records": 314168311,
+    "stations": 1097,
+    "dates": 1042,
+    "usable": 179494835,
+    "zero_observed": 107104241,
+    "missing_speed": 0,
+    "missing_flow": 0,
+    "implausible_speed": 0,
+    "negative_flow": 0,
+    "missing_occupancy": 0,
+    "implausible_occupancy": 0
+  },
+  "eligible_station_days": 607575,
+  "station_days_including_missing": 1093788,
+  "sections_eligible": 321,
+  "sections_with_episode": 263,
+  "sections_with_episode_every_eligible_day": 0,
+  "figures": [
+    "speed_distribution.png",
+    "coverage_distribution.png",
+    "time_of_day.png",
+    "top_sections.png",
+    "recurrence_distribution.png",
+    "annual_matched_comparison.png"
+  ],
+  "design_implications": [
+    "Keep imputation separate from absent records.",
+    "Use expected calendar days in recurrence eligibility.",
+    "Report excluded sections as unknown, not uncongested.",
+    "Treat speed and flow bounds as sensitivity choices."
+  ],
+  "limitations": [
+    "The observed-share field describes lane-point imputation, not a direct validation of speed.",
+    "Findings apply to the executed dates in config.json; seasonal comparisons require comparable coverage.",
+    "Station rankings may include multiple detectors on the same congestion corridor."
+  ]
+}

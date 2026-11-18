@@ -1,9 +1,13 @@
+# Direct dependencies in the environment used for the verified final run.
+# Java 21 was provided by jdk4py; set JAVA_HOME to its JAVA_HOME when needed.
 pyspark==3.5.3
 duckdb==2.0.0
 pandas==2.2.3
 pyarrow==26.0.1
+pymongo==4.20.0
 scikit-learn==1.9.1
 streamlit==1.67.0
-pymongo==4.20.0
 matplotlib==3.11.2
+numpy==2.5.5
 pytest==9.2.0
+jdk4py==21.0.8.2

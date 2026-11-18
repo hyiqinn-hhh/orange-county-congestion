@@ -1,0 +1,70 @@
+[
+  {
+    "$match": {
+      "rule_id": "cde387f4b2b1e8c6",
+      "analysis_start": "2022-01-01",
+      "analysis_end": "2025-12-31",
+      "run_id": "e767e93aef3535156cb457b5"
+    }
+  },
+  {
+    "$project": {
+      "_id": "$section_key",
+      "eligible_days": {
+        "$sum": "$eligible_days"
+      },
+      "congested_days": {
+        "$sum": "$congested_days"
+      },
+      "sum_minutes": {
+        "$sum": "$episode_minutes"
+      },
+      "expected_days": {
+        "$literal": 1043
+      }
+    }
+  },
+  {
+    "$match": {
+      "eligible_days": {
+        "$gt": 0
+      },
+      "$expr": {
+        "$gte": [
+          "$eligible_days",
+          {
+            "$ceil": {
+              "$multiply": [
+                "$expected_days",
+                0.8
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "$set": {
+      "recurrence": {
+        "$divide": [
+          "$congested_days",
+          "$eligible_days"
+        ]
+      },
+      "mean_episode_min": {
+        "$divide": [
+          "$sum_minutes",
+          "$eligible_days"
+        ]
+      }
+    }
+  },
+  {
+    "$sort": {
+      "recurrence": -1,
+      "mean_episode_min": -1,
+      "_id": 1
+    }
+  }
+]

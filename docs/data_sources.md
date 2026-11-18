@@ -1,52 +1,25 @@
-# Sources and acquisition
+# Data sources and access
 
-## Historical detector data
+## PeMS historical observations
 
-[Caltrans PeMS Data Clearinghouse](https://pems.dot.ca.gov/?dnode=Clearinghouse),
-Station 5-Minute, District 12. The proposal scope is 2022–2025. Access requires a
-PeMS account. The browser downloads files serially; the ingestion module reads
-local files and performs no authenticated retrieval. PeMS records downloads and
-instructs batch tools to visit links serially, so concurrent requests are avoided.
+Official portal: https://pems.dot.ca.gov/ (authenticated Data Clearinghouse). Selection: District 12, Station 5-Minute, weekdays January 1, 2022 through December 31, 2025. Daily file pattern: `d12_text_station_5min_YYYY_MM_DD.txt.gz`. All 1,042 available weekday files were downloaded: 260 in 2022, 260 in 2023, 262 in 2024 and 260 in 2025. Expected calendar: 1,043 weekdays. November 28, 2025 is unavailable in the inspected archive; it stays in coverage denominators.
 
-An earlier inventory found 1,459 daily files and approximately 24.54 GB compressed
-across these years. This is an inventory, not a claim that all files have already
-been downloaded. The actual executed dates, compressed bytes and SHA-256 values
-are recorded in each run's manifest and daily landing audits. The October pilot
-contains ten weekdays and 7,450,560 rows across all station types. Each record has
-twelve station-level fields followed by repeated lane fields, up to 52 columns.
+The files contain 766,856,056 original source rows across station types, occupying 17,662,602,133 compressed bytes. Source audit and metadata join retain 314,168,311 matched mainline observations. `examples/final/manifest.json` records source identities and checksums; `run.json` records run statistics. Do not add row counts from older development examples to these totals.
 
-Only mainline (`ML`) traffic is used for the primary rankings. All source types are
-counted in landing audits. The observed-share field measures the fraction of
-lane points observed rather than imputed; a non-null speed is not sufficient
-evidence of an observed measurement. Missing records and imputed records are
-reported separately.
+The source has 52 comma-separated columns: twelve station-level fields followed by five fields for each of eight lanes. The landing layer uses an explicit schema, preserves the station fields for mainline analysis, verifies the source date and district, and compares written/read-back counts. One February 1, 2023 file appends 158,193 off-date rows; these are retained in quarantine and excluded from the filename day. They are not silently counted twice. Dates and numbers are parsed explicitly; duplicate non-DST keys fail.
 
-Station Metadata comes from the same clearinghouse. The snapshots obtained for
-this execution are May 18, 2021; September 21, 2023; and December 5, 2023. There are
-no 2022, 2024 or 2025 District 12 snapshots shown in the available listing. The
-pipeline uses the latest preceding snapshot for each station and records conflicts.
-Sparse snapshots remain a limitation even after versioning.
+## Dated metadata
 
-Use is for this academic analysis under the account's applicable access terms and
-[Caltrans conditions](https://dot.ca.gov/conditions-of-use). Raw authenticated
-downloads are not redistributed in the repository or submission ZIP. Source links
-and instructions allow a reviewer with authorized access to obtain the data.
+Three official dated station snapshots (651,895 bytes total) provide route, direction, names, type and network position. Exact filenames/checksums appear in `metadata_manifest.json`: `d12_text_meta_2021_05_18.txt`, `d12_text_meta_2023_09_21.txt` and `d12_text_meta_2023_12_05.txt`. Snapshot validity is an analytical as-of interval, not a confirmed physical change date. Relocations create distinct section identities. Thirty-five boundary observations have no effective metadata match. One station version, `1222136@2023-12-05`, conflicts between northbound I-405 traffic records and southbound metadata; the conflicting version is excluded rather than reassigned. The saved conflict report contains 62,942 route/direction-conflicting records; that is not the total number of records excluded by the version-wide rule.
 
-## Current lane-closure context
+## Current lane closures
 
-[Caltrans lane-closure feed documentation](https://cwwp2.dot.ca.gov/lane-closure.html)
-publishes JSON refreshed every five minutes. The collector uses the public
-[District 12 JSON feed](https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json).
-[Field definitions](https://cwwp2.dot.ca.gov/documentation/lcs/lcs-field-description.html)
-explain the source timestamps, planned closure schedule and activity flags.
-No API key or PeMS cookie is needed. On November 17, 2026, each of two snapshots
-contained 953 records. Actual fetch times and checksums are saved with the run.
+Official JSON: https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json
 
-The source is a full snapshot, not a log of new events. Repeated records must not
-be counted as new closures. Source record time, poll time, planned start/end and
-reported activity are separate fields. Freshness flags describe record timestamp
-age at ingestion; the app must also show how old its saved snapshot is now.
+Official documentation: https://cwwp2.dot.ca.gov/lane-closure.html
 
-The travel-time feed was inspected but not selected: its live field names differed
-from the documented schema, some coordinates were placeholders and units could
-not be established reliably. No delay or speed measure is inferred from it.
+The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. Five actual full snapshots were processed on November 18, 2026; actual poll intervals are saved. This source provides current corridor context only. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
+
+## Access and redistribution
+
+Raw authenticated PeMS downloads are omitted from the repository and submission archive. Reproduction requires the reader's own PeMS access. Small derived results, source checksums, configuration, SQL, code and checked reports are supplied. The saved closure sample is public source material with its collection timestamp. No account credentials are included.

@@ -1,0 +1,15 @@
+{
+  "daily_metric_mismatches": 0,
+  "section_metric_mismatches": 0,
+  "daily_rows_checked": 1093788,
+  "sections_checked": 321,
+  "measures": [
+    "daily episode count",
+    "daily minutes",
+    "longest episode",
+    "daily passages",
+    "section episode frequency",
+    "section mean passages"
+  ],
+  "prerequisite": "Every episode key, duration and flow total already matched independent raw-field SQL reconstruction."
+}

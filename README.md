@@ -1,145 +1,118 @@
-# Which Orange County freeway sections are congested repeatedly?
+# Recurring freeway congestion in Orange County
 
-This project distinguishes a section with one unusually bad day from one that
-returns to congestion across eligible weekdays. Its intended users are Caltrans
-District 12 corridor analysts deciding where to investigate recurring operational
-problems. The output is a shortlist for investigation, not evidence of a cause or
-an estimate of the benefit of a road investment.
+Which monitored mainline locations experience congestion repeatedly, rather than on one unusually bad day? This project gives Caltrans District 12 planners and operations staff a quality-qualified shortlist for further investigation. It separates recurrence, duration and recorded traffic passages. It does not identify incident causes or estimate investment benefits.
 
-**Execution status:** the original October 6–17, 2025 pilot has been rerun and
-independently checked. Acquisition of the proposal's 2022–2025 weekday history is
-in progress. Do not describe the pilot as a four-year result. Current Caltrans
-closure snapshots have been processed through Spark Structured Streaming. The
-Atlas free cluster contains the pilot station-days and summaries. Its independent
-MQL calculation matches all 562 eligible sections; Atlas Search has also been
-verified. All 260 weekdays in 2022 have been downloaded; 2023 acquisition is underway.
+The final run covers **all 1,042 available weekdays in 2022–2025**. The expected calendar has 1,043 weekdays; November 28, 2025 is absent from the source archive and remains in coverage denominators. The source archive contains 766,856,056 rows in 17.66 GB of compressed files. The historical metadata join retains 314,168,311 mainline records. Full-run outputs are in [`examples/final`](examples/final); earlier pilot and single-year folders are historical development evidence.
 
-## Architecture
+## Findings
+
+* Imperial1, SR-91 westbound: qualifying episodes on **845 / 877 eligible weekdays (96.4%)**, averaging **220.8 episode minutes** and **4.63 episodes** per eligible weekday.
+* Tustin Ranch, I-5 northbound: 829 / 865 days (95.8%). Main 1, I-5 southbound: 894 / 933 (95.8%). Adjacent detectors can reflect the same queue.
+* Aliso 3 on SR-73 southbound provides a descriptive contrast: one 75-minute affected day among 847 eligible weekdays. This example was selected after exploration, not used as a confirmatory test.
+* Within a fixed cohort of **127 locations qualified in every year**, mean episode minutes increase from **13.01 in 2022 to 18.93 in 2025 (45.5%)**. Locations receive equal weight. This is a descriptive cohort trend, not an estimate for the whole county.
+* Coverage matters: **34.1%** of retained records report zero observed lane points. Only **321 locations** pass full-period eligibility; 263 have any qualifying episode. A 30 mph cutoff retains only five of the baseline top ten.
+
+## Architecture and class tools
 
 ```mermaid
 flowchart LR
-    P[PeMS authenticated serial downloads] --> B[DuckDB: bounded daily landing and source audit]
-    M[Dated station metadata] --> S[Spark: historical join, quality screen, windows]
-    B --> Z[Mainline Parquet by source date]
-    Z --> S
-    S --> G[Parquet: intervals, episodes, station-days]
-    G --> D[DuckDB: independent SQL checks and EDA]
-    G --> A[MongoDB Atlas: station-day documents and section summaries]
-    A --> Q[MQL: independent recurrence calculation]
-    G --> I[Isolation Forest: chronological held-out anomaly scores]
-    L[Caltrans public five-minute closure feed] --> F[Atomic JSON inbox]
-    F --> T[Spark Structured Streaming with checkpoint]
-    T --> V[Transactional deduplicated closure state]
-    G --> U[Streamlit: rankings, section profiles, quality, live context]
-    V --> U
-    I --> U
+ P[PeMS authenticated daily files] --> B[DuckDB landing, source checks and Parquet]
+ M[Dated station metadata] --> S[Spark joins, quality flags and episode windows]
+ B --> S
+ S --> G[Intervals, episodes, daily and monthly Parquet]
+ G --> D[Independent DuckDB SQL, EDA and sensitivity]
+ G --> A[MongoDB Atlas monthly profiles and summaries]
+ A --> Q[MQL aggregation, indexed lookup and Atlas Search]
+ Q --> V[Verified returned query snapshot]
+ G --> I[Isolation Forest with earlier training dates]
+ V --> U[Streamlit application]
+ G --> U
+ I --> U
+ L[Public Caltrans closure feed] --> F[Atomic snapshot inbox]
+ F --> T[Spark Structured Streaming with checkpoint]
+ T --> K[Transactional SQLite revisions and current membership]
+ K --> U
 ```
 
-Spark handles joins and interval windows; it is run locally for verification and
-accepts a different Spark master for a cluster. Local execution is not a claim of
-a deployed distributed cluster. Daily Parquet files avoid repeatedly decompressing
-the full text archive and allow selective column reads. DuckDB provides an
-independent SQL implementation. Atlas is for bounded document lookups and MQL
-aggregations, rather than the full interval archive. SQLite is a small transactional
-streaming demo sink; it is not counted as a class tool.
+**Spark, DuckDB and MongoDB Atlas** are the three class tools. Spark executes locally with two worker threads; this is not a deployed distributed cluster. The measured batch run took about 26 minutes. DuckDB independently reconstructs episodes from numeric fields. Atlas stores bounded monthly documents, recomputes the ranking using MQL, supports indexed location retrieval and has a verified Search index. Search is not counted as a fourth tool. SQLite is a transactional demonstration sink, and Streamlit is the interface.
 
-## Data and definitions
+The app uses **actual returned Atlas query results saved as a verified snapshot**, with source-run, period, rule, cohort and value checks. It does not require credentials to demonstrate the results, and does not issue a live database query on every page load. Sidebar name filtering is local. The separate Atlas Search command demonstrates the server-side name search.
 
-See [data sources](docs/data_sources.md), [data model](docs/data_model.md), and
-[validation](docs/validation.md). The full source scope is District 12 mainline
-five-minute observations on weekdays during 2022–2025. Weekends are not part of
-the primary recurrence question. Missing dates stay in the expected calendar.
+## Measurement rules
 
-A usable interval has at least 80% observed lane points, a finite speed between
-0 and 100 mph, and finite nonnegative flow. An episode contains at least three
-consecutive usable intervals below 35 mph. A faster interval, an unusable interval,
-a gap, or midnight ends an episode. A day needs at least 260 of its expected 288
-intervals to be eligible. A section needs at least 80% of expected weekdays in the
-analysis period to be ranked. Recurrence is congested eligible days divided by
-eligible days. Low-quality days are unknown; they are not zero-congestion days.
+A usable five-minute interval has at least 80% observed lane points, a finite speed from 0 through 100 mph and finite nonnegative flow. A qualifying episode consists of at least three consecutive usable intervals **strictly below 35 mph**. A faster or unusable record, a missing interval or midnight ends an episode. A day needs at least 260 of 288 expected intervals; a location needs eligible days on at least 80% of all expected weekdays in the requested period. Unknown days are not counted as congestion-free.
 
-## Run
+Recurrence is affected eligible weekdays / eligible weekdays. Mean minutes, episode frequency and passages include zero-episode eligible days. Passages are detector flow during qualifying episodes, not unique travelers. Physical section IDs separate relocations while combining unchanged locations across metadata snapshots. See [data model](docs/data_model.md), [sources](docs/data_sources.md) and [validation](docs/validation.md).
 
-Use Python 3.11 or 3.12 and Java 17 or 21. Keep the execution environment
-outside folders that a cloud-sync service can offload. Use the same Python
-interpreter for Spark workers (`PYSPARK_PYTHON`) as for the driver. From this repository:
+## Run the complete saved demonstration
+
+Use Python 3.11 or 3.12. These steps need no PeMS login or MongoDB credentials. Run from this repository:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e '.[test]'
+pip install -r requirements-tested.txt
+pip install -e . --no-deps
 pytest -q
+export OC_RESULTS=examples/final
+export OC_LIVE=examples/live
+streamlit run app.py --global.developmentMode false
 ```
 
-Download PeMS files after signing into the official Data Clearinghouse. Choose
-Station 5-Minute, District 12, and the relevant years. Download serially. Place
-the `.txt.gz` files in `data/raw` and dated metadata `.txt` files in `data/metadata`.
-The account and downloads are not supplied in this repository.
+Open the local address printed by Streamlit. Rankings, daily detail, annual comparisons, model review and quality reports use the complete saved derived results. The closure view displays a timestamped **saved** November 18, 2026 snapshot. Its age advances; it is not described as a continuously running deployment. All 1,093,788 derived calendar station-days are included. Raw text and five-minute Parquet are excluded to keep the repository manageable.
+
+## Rebuild from source
+
+Java 17 or 21 is required for Spark. If using the pinned `jdk4py` dependency:
 
 ```bash
-oc-congestion batch --raw-dir data/raw --metadata-dir data/metadata \
-  --config configs/pilot.json --output artifacts/pilot
-oc-congestion verify --output artifacts/pilot
-oc-congestion eda --output artifacts/pilot
-oc-congestion model --output artifacts/pilot
-oc-congestion check-model --output artifacts/pilot
-oc-congestion atlas-export --output artifacts/pilot
+export JAVA_HOME="$(python -c 'import jdk4py; print(jdk4py.JAVA_HOME)')"
+export PYSPARK_PYTHON="$(which python)"
 ```
 
-For history that cannot be held as raw files, land completed daily downloads with
-`oc_congestion.bronze.ingest_file`. It verifies each daily row count before writing
-a completion audit. Pass the landing directory as `--bronze-dir` instead of
-`--raw-dir`. Keep the audits even if raw downloads are later removed. Each new run
-requires an empty output directory so a previous result is not silently replaced.
+Sign into the [PeMS Data Clearinghouse](https://pems.dot.ca.gov/), choose District 12, Station 5-Minute and weekdays in 2022–2025, and download files serially. Put compressed files in `data/raw` and the dated station metadata in `data/metadata`. See the saved manifest for exact filenames and checksums. Keep working data on local disk outside folders that may offload files to cloud storage. A full rebuild needs substantial extra disk beyond the 17.66 GB compressed inputs; allow at least 50 GB free.
 
 ```bash
-# Supply MONGODB_URI through your local environment; never paste it in a file.
-oc-congestion atlas-load --output artifacts/pilot
-oc-congestion atlas-search --output artifacts/pilot --query MacArthur1
-oc-congestion collect --root artifacts/live --polls 2 --interval 300
-oc-congestion stream --root artifacts/live
-streamlit run app.py
+oc-congestion land --raw-dir data/raw --output artifacts/bronze
+oc-congestion batch --bronze-dir artifacts/bronze --metadata-dir data/metadata \
+  --config configs/history_2022_2025.json --output artifacts/final
+oc-congestion verify --output artifacts/final
+python scripts/check_derived_measures.py --output artifacts/final
+oc-congestion eda --output artifacts/final
+oc-congestion sensitivity --output artifacts/final
+oc-congestion model --output artifacts/final
+oc-congestion check-model --output artifacts/final
+oc-congestion atlas-export --output artifacts/final
 ```
 
-`stream` processes available files and stops. `--continuous` keeps the stream
-running. Restart with the same checkpoint and sink to resume. Do not reuse a sink
-with a different checkpoint: batch IDs belong to their checkpoint history.
-Run `collect` in another terminal for continuing observations. The collector never
-polls faster than the published five-minute refresh.
+Each batch run requires an empty output directory. The landing step preserves source audits, checksums and off-date quarantine. Do not remove raw files before validating their audits. The independent interval verification requires the full typed interval outputs, so it cannot be rerun from the small saved demonstration alone.
 
-The app reads `OC_RESULTS` (default `artifacts/pilot`) and `OC_LIVE` (default
-`artifacts/live`). Without processed data, it explicitly shows the saved check-in
-pilot summaries in `examples/pilot`; these are examples, not a fresh run.
-
-## Limits and cost
-
-The metadata archive is sparse. A snapshot date gives the version available to
-the analysis, not a verified physical change date. Route/direction conflicts are
-quarantined rather than assigned old coordinates. Neighboring detector rankings
-can represent the same queue. Flow measures vehicle passages and must not be
-summed across detectors as unique travelers. Closures provide current context;
-they do not explain historical congestion. The anomaly model prioritizes review
-and has no incident ground-truth labels.
-
-Use only free services. No billing account upgrade, paid model API, GKE cluster,
-or paid database tier is required. Keep connection strings out of source, ZIPs,
-slides, logs and recordings. Stop local collectors when the demo is finished.
-
-### Local working storage
-
-Keep active Spark output, streaming checkpoints and SQLite files on a local disk.
-During development, automatic cloud eviction of intermediate Parquet files caused
-a read failure. Rebuilding from the preserved gzip downloads in local temporary
-storage resolved it. All analytical paths accept absolute directories, and
-`OC_RESULTS` and `OC_LIVE` select those directories for the dashboard.
-
-For threshold comparisons after a verified run:
+For your own Atlas free cluster, supply `MONGODB_URI` through the environment, then run:
 
 ```bash
-oc-congestion sensitivity --output artifacts/history
+oc-congestion atlas-load --output artifacts/final
+oc-congestion atlas-search --output artifacts/final --query Imperial
 ```
 
-The baseline is checked against Spark before alternative thresholds are reported.
-See `examples/year_2023` for a complete, independently checked single-year run.
-The 2022–2025 final analysis is still being assembled; these examples do not claim
-to represent the completed four-year scope.
+Never commit that URI. Loading and query verification are implemented in `src/oc_congestion/atlas.py`; the final project was also loaded and inspected through MongoDB MCP. [`sql`](sql) and the exported `recurrence_pipeline.json` show the actual query logic. The example snapshot records the verified final source run; a new run creates its own identity.
+
+## Actual streaming demonstration
+
+The real public closure feed was consumed in five microbatches, including files arriving during a continuous Spark consumer. The collector enforces a minimum 300-second interval; actual saved poll times are in `live_verification.json`. Gaps can exceed five minutes. The latest snapshot contained 1,029 records; the sink retained 5,171 source revisions. Restarting the same checkpoint added zero duplicate rows and preserved counts.
+
+To collect fresh data, run these in separate terminals (Java and Spark Python configured as above):
+
+```bash
+oc-congestion collect --root artifacts/live --polls 5 --interval 300
+oc-congestion stream --root artifacts/live --continuous
+```
+
+Use `OC_LIVE=artifacts/live` for the dashboard. Without `--continuous`, the stream consumes available files and stops. Restart with the same checkpoint and sink. Do not pair an old sink with a new checkpoint. Source revisions and current full-snapshot membership are distinct, so removed closures disappear from the current view. HTTP failures preserve the last good snapshot. This implements **live closure context**, not the professor's optional live PeMS speed alert. Current 2026 closures cannot explain historical 2022–2025 congestion.
+
+## AI and validation
+
+Isolation Forest trains on 606,965 earlier eligible station-days, then scores 581 rows on December 31, 2025; 46 are review flags. SQL independently matches every model input and training-only baseline. There are no incident labels, accuracy claims or calibrated risk probabilities. Three MCP-assisted descriptive summaries contain 24 checked numeric claims. Codex assisted implementation, analysis and writing; the walkthrough openly uses synthetic narration and real captured application views.
+
+Independent SQL matches all 305,613 episodes, 1,093,788 calendar station-days and all 321 eligible locations. Actual server-side MQL results also match all 321 locations. An indexed Atlas point lookup examined one key and one document. Thirty-two focused tests pass. Detailed evidence, limitations and the rubric map are in [validation](docs/validation.md) and [submission guide](docs/submission_guide.md).
+
+The repository remains private. The student will arrange instructor access. No credentials or paid services are required to run the saved demonstration.

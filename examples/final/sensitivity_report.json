@@ -1,0 +1,56 @@
+{
+  "method": "Independent DuckDB reconstruction from numeric fields. One choice changes per scenario. Coverage rules and the full calendar denominator stay fixed.",
+  "baseline_matches_spark": true,
+  "scenarios": [
+    {
+      "scenario": "baseline",
+      "speed_mph": 35,
+      "observed_percent": 80,
+      "minimum_episode_minutes": 15,
+      "eligible_sections": 321,
+      "top_10_shared_with_baseline": 10,
+      "mean_section_recurrence": 0.19068406318439654,
+      "mean_section_episode_min": 21.185356905711412
+    },
+    {
+      "scenario": "speed_30",
+      "speed_mph": 30,
+      "observed_percent": 80,
+      "minimum_episode_minutes": 15,
+      "eligible_sections": 321,
+      "top_10_shared_with_baseline": 5,
+      "mean_section_recurrence": 0.11172246791011552,
+      "mean_section_episode_min": 10.170500906454178
+    },
+    {
+      "scenario": "speed_40",
+      "speed_mph": 40,
+      "observed_percent": 80,
+      "minimum_episode_minutes": 15,
+      "eligible_sections": 321,
+      "top_10_shared_with_baseline": 9,
+      "mean_section_recurrence": 0.2616536440426358,
+      "mean_section_episode_min": 34.92226381328666
+    },
+    {
+      "scenario": "observed_90",
+      "speed_mph": 35,
+      "observed_percent": 90,
+      "minimum_episode_minutes": 15,
+      "eligible_sections": 288,
+      "top_10_shared_with_baseline": 9,
+      "mean_section_recurrence": 0.1806144932620853,
+      "mean_section_episode_min": 19.954186324828854
+    },
+    {
+      "scenario": "duration_20",
+      "speed_mph": 35,
+      "observed_percent": 80,
+      "minimum_episode_minutes": 20,
+      "eligible_sections": 321,
+      "top_10_shared_with_baseline": 9,
+      "mean_section_recurrence": 0.17338983970260133,
+      "mean_section_episode_min": 20.05599120276491
+    }
+  ]
+}

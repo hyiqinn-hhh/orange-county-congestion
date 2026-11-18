@@ -1,0 +1,9 @@
+{
+  "sections_checked": 3,
+  "numeric_claims_checked": 24,
+  "numeric_source_tolerance": 1e-08,
+  "max_numeric_source_error": 4.190781055513071e-11,
+  "unverified_numeric_tokens": 0,
+  "run_id": "e767e93aef3535156cb457b5",
+  "scope": "Checks numerical facts and displayed rounding. Descriptive interpretation was reviewed separately; no cause is inferred."
+}

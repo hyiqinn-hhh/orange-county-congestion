@@ -18,17 +18,53 @@ st.write(
 
 @st.cache_data(ttl=30)
 def read_tables(directory):
-    p = Path(directory)
-    if (p / "rankings.parquet").exists():
-        return pd.read_parquet(p / "rankings.parquet"), pd.read_parquet(
-            p / "station_day.parquet"
-        )
-    # Small committed results let the interface open before restricted raw data is downloaded.
-    sample = Path("examples/pilot")
-    return pd.read_csv(sample / "rankings.csv"), None
+    candidates = [
+        Path(directory),
+        Path("examples/final"),
+        Path("examples/year_2023"),
+        Path("examples/revised_pilot"),
+    ]
+    for p in candidates:
+        if (p / "rankings.parquet").exists():
+            rankings = pd.read_parquet(p / "rankings.parquet")
+        elif (p / "rankings.csv").exists():
+            rankings = pd.read_csv(p / "rankings.csv")
+        else:
+            continue
+        snapshot_path = p / "atlas_query_snapshot.json"
+        if snapshot_path.exists():
+            from oc_congestion.atlas import checked_query_rankings
+
+            snapshot = json.loads(snapshot_path.read_text())
+            for field in ["rule_id", "analysis_start", "analysis_end"]:
+                if not rankings[field].astype(str).eq(str(snapshot[field])).all():
+                    raise ValueError(
+                        "The saved database query belongs to a different analysis"
+                    )
+            exported_run = p / "atlas_export/run.json"
+            if (
+                exported_run.exists()
+                and json.loads(exported_run.read_text())["run_id"] != snapshot["run_id"]
+            ):
+                raise ValueError(
+                    "The saved database query belongs to a different source run"
+                )
+            rankings = checked_query_rankings(rankings, snapshot["records"])
+            rankings = rankings.sort_values(
+                ["recurrence", "mean_episode_min", "station_id"],
+                ascending=[False, False, True],
+            )
+        daily = None
+        for name in ["station_day.parquet", "section_day_top10.parquet"]:
+            if (p / name).exists():
+                daily = pd.read_parquet(p / name)
+                break
+        return rankings, daily, str(p)
+    raise FileNotFoundError("No analytical results or committed example found")
 
 
-rank, daily = read_tables(str(root))
+rank, daily, active_directory = read_tables(str(root))
+root = Path(active_directory)
 if rank.empty:
     st.info("No sections passed the coverage requirements for this analysis window.")
     st.stop()
@@ -39,7 +75,13 @@ if st.sidebar.button("Refresh results"):
 start = rank.analysis_start.iloc[0]
 end = rank.analysis_end.iloc[0]
 st.caption(
-    f"Historical analysis: {start} to {end}. Local analytical results. Live closure context is a separate, current source."
+    f"Historical analysis: {start} to {end}. "
+    + (
+        "Ranking metrics from a verified MongoDB query snapshot. "
+        if (root / "atlas_query_snapshot.json").exists()
+        else "Local analytical results. "
+    )
+    + "Live closure context is a separate, current source."
 )
 route = st.sidebar.selectbox(
     "Freeway", ["All"] + sorted(rank.Fwy.unique().astype(int).tolist())
@@ -59,7 +101,7 @@ if q:
 a, b, c = st.columns(3)
 a.metric("Eligible monitored sections", len(selected))
 b.metric(
-    "Episodes on every eligible day",
+    "Sections affected every eligible day",
     int(selected.congested_days.eq(selected.eligible_days).sum()),
 )
 c.metric("Historical window", f"{start} – {end}")
@@ -138,8 +180,27 @@ with tabs[1]:
         st.write(
             f"{int(row.Fwy)} {row.Dir}, {row.Name}: {int(row.congested_days)} of {int(row.eligible_days)} eligible days with a qualifying episode."
         )
+        if "mean_episode_count" in row and "mean_congested_flow" in row:
+            duration, frequency, passages = st.columns(3)
+            duration.metric(
+                "Episode minutes per eligible day", f"{row.mean_episode_min:.1f}"
+            )
+            frequency.metric(
+                "Episodes per eligible day", f"{row.mean_episode_count:.2f}"
+            )
+            passages.metric(
+                "Recorded passages in episodes per day",
+                f"{row.mean_congested_flow:,.0f}",
+            )
+            st.caption(
+                "Passages count traffic at this detector. The same traveler can pass several detectors."
+            )
         if daily is not None:
             d = daily[daily[identity].eq(sid)].copy()
+            if d.empty:
+                st.info(
+                    "The compact example includes daily detail for the top ten sections. Run the pipeline for daily detail at every section."
+                )
             d["date"] = pd.to_datetime(d.date)
             plotted = d.set_index("date")[["episode_minutes"]].copy()
             plotted.loc[~d.set_index("date").eligible, "episode_minutes"] = float("nan")
@@ -173,6 +234,7 @@ with tabs[2]:
         "verification.json",
         "run.json",
         "atlas_verification.json",
+        "sensitivity_report.json",
     ]:
         p = root / name
         if p.exists():

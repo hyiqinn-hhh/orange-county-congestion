@@ -5,6 +5,7 @@ Credentials come from the environment. Exceptions never print the URI.
 import json
 import hashlib
 import os
+from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 from .domain import Rules, calendar_days, transition_day
@@ -183,15 +184,21 @@ def load(output):
         raise RuntimeError(
             "Atlas operation failed. Check local credentials, access and TLS settings. No connection information has been logged."
         ) from None
-    expected = pd.read_parquet(root / "rankings.parquet")
+    return save_verified_query(root, mql)
+
+
+def checked_query_rankings(expected, records):
     identity = "section_id" if "section_id" in expected else "station_version_id"
-    got = pd.DataFrame(mql).rename(columns={"_id": identity})
+    got = pd.DataFrame(records).rename(columns={"_id": identity})
+    fields = ["eligible_days", "congested_days", "recurrence", "mean_episode_min"]
+    if identity not in got:
+        raise AssertionError("MQL query has no section keys")
     checked = expected.merge(
         got, on=identity, suffixes=("_spark", "_mql"), validate="one_to_one"
     )
     if len(checked) != len(expected) or len(got) != len(expected):
         raise AssertionError("MQL and Spark eligibility cohorts differ")
-    for field in ["eligible_days", "congested_days", "recurrence", "mean_episode_min"]:
+    for field in fields:
         if (
             not (checked[field + "_spark"] - checked[field + "_mql"])
             .abs()
@@ -199,11 +206,38 @@ def load(output):
             .all()
         ):
             raise AssertionError(f"MQL mismatch: {field}")
+    # Serve the returned database values after validating the complete cohort.
+    result = expected.drop(columns=fields).merge(
+        got[[identity] + fields], on=identity, validate="one_to_one"
+    )
+    return result
+
+
+def save_verified_query(output, records):
+    root = Path(output)
+    expected = pd.read_parquet(root / "rankings.parquet")
+    checked_query_rankings(expected, records)
+    exported = json.loads((root / "atlas_export/run.json").read_text())
+    config = json.loads((root / "config.json").read_text())
+    snapshot = {
+        "source": "MongoDB Atlas aggregation",
+        "source_collection": "section_histories",
+        "run_id": exported["run_id"],
+        "rule_id": config["rule_id"],
+        "analysis_start": config["start"],
+        "analysis_end": config["end"],
+        "queried_at_utc": datetime.now(timezone.utc).isoformat(),
+        "records": records,
+    }
+    draft = root / "atlas_query_snapshot.json.tmp"
+    draft.write_text(json.dumps(snapshot, allow_nan=False))
+    draft.replace(root / "atlas_query_snapshot.json")
     result = {
-        "sections_checked": len(checked),
+        "sections_checked": len(expected),
         "fields": ["eligible_days", "congested_days", "recurrence", "mean_episode_min"],
         "mismatches": 0,
         "store": "MongoDB Atlas",
+        "run_id": exported["run_id"],
     }
     (root / "atlas_verification.json").write_text(json.dumps(result, indent=2))
     return result

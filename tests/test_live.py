@@ -89,3 +89,27 @@ def test_full_snapshot_retracts_absent_closures_and_ignores_old_polls(tmp_path):
     assert (
         result[0]["status"] == "ended" and result[0]["seen_in_snapshot_epoch"] == 1300
     )
+
+
+def test_collector_retains_snapshot_and_continues_after_failure(tmp_path, monkeypatch):
+    from oc_congestion import live
+    import subprocess
+
+    attempts = iter([subprocess.CalledProcessError(22, ["curl"]), {"rows": 2}])
+
+    def fake_fetch(root):
+        value = next(attempts)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+    waits = []
+    monkeypatch.setattr(live, "fetch_once", fake_fetch)
+    monkeypatch.setattr(live.time, "sleep", waits.append)
+    live.collect(tmp_path, polls=2, interval=300)
+    import json
+
+    failure = json.loads((tmp_path / "poll_failures.jsonl").read_text())
+    assert failure["last_successful_snapshot_retained"] is True
+    assert waits == [300]
+    assert next(attempts, None) is None

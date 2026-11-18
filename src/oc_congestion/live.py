@@ -179,7 +179,20 @@ def collect(root, polls=1, interval=300):
             "Do not poll more often than the published five-minute refresh"
         )
     for i in range(polls):
-        print(json.dumps(fetch_once(root)), flush=True)
+        try:
+            result = fetch_once(root)
+        except (subprocess.CalledProcessError, OSError, ValueError) as ex:
+            result = {
+                "source": URL,
+                "poll_failed_utc": datetime.now(timezone.utc).isoformat(),
+                "error_type": type(ex).__name__,
+                "last_successful_snapshot_retained": True,
+            }
+            failure_log = Path(root) / "poll_failures.jsonl"
+            failure_log.parent.mkdir(parents=True, exist_ok=True)
+            with failure_log.open("a") as handle:
+                handle.write(json.dumps(result) + "\n")
+        print(json.dumps(result), flush=True)
         if i + 1 < polls:
             time.sleep(interval)
 

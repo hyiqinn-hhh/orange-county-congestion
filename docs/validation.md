@@ -27,7 +27,7 @@ traffic source says I-405 northbound while the available metadata says southboun
 The original check-in included that station; the revised result records the reason
 for the difference. Source values are not silently changed to make checks agree.
 
-Twenty-nine domain, metadata, ingestion, monthly-profile and streaming-sink tests passed in the development environment. Tests cover unchanged-location merges, relocations, missing metadata snapshots, off-date quarantine, malformed keys and full-snapshot removals.
+Thirty domain, metadata, ingestion, monthly-profile and streaming-sink tests passed in the development environment. Tests cover unchanged-location merges, relocations, missing metadata snapshots, off-date quarantine, malformed keys and full-snapshot removals.
 The Atlas comparison independently matched all 562 pilot sections on eligible days,
 congested days, recurrence and mean duration, including the period-eligibility cohort.
 The model inputs and training-only baselines independently matched SQL for all 544

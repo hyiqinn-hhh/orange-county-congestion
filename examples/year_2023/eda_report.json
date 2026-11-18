@@ -1,0 +1,54 @@
+{
+  "annual_comparison": {
+    "cohort_sections": 253,
+    "weighting": "Equal weight per physical section; each must pass period coverage in every calendar year represented",
+    "summary": [
+      {
+        "year": 2023,
+        "sections": 253,
+        "eligible_section_days": 60305,
+        "mean_recurrence": 0.1939445328403538,
+        "mean_episode_min": 20.511924045192544,
+        "mean_episode_count": 0.3952239515403848,
+        "mean_congested_flow": 1543.4749841907112
+      }
+    ]
+  },
+  "distribution_quantile_method": "DuckDB approximate t-digest quantiles; counts and ranking metrics are exact except the separately labeled Spark approximate median",
+  "shape_and_quality": {
+    "records": 78027482,
+    "stations": 1097,
+    "dates": 260,
+    "usable": 41905564,
+    "zero_observed": 30118885,
+    "missing_speed": 0,
+    "missing_flow": 0,
+    "implausible_speed": 0,
+    "negative_flow": 0,
+    "missing_occupancy": 0,
+    "implausible_occupancy": 0
+  },
+  "eligible_station_days": 140530,
+  "station_days_including_missing": 271342,
+  "sections_eligible": 253,
+  "sections_with_episode": 155,
+  "sections_with_episode_every_eligible_day": 0,
+  "figures": [
+    "speed_distribution.png",
+    "coverage_distribution.png",
+    "time_of_day.png",
+    "top_sections.png",
+    "recurrence_distribution.png"
+  ],
+  "design_implications": [
+    "Keep imputation separate from absent records.",
+    "Use expected calendar days in recurrence eligibility.",
+    "Report excluded sections as unknown, not uncongested.",
+    "Treat speed and flow bounds as sensitivity choices."
+  ],
+  "limitations": [
+    "The observed-share field describes lane-point imputation, not a direct validation of speed.",
+    "Findings apply to the executed dates in config.json; seasonal comparisons require comparable coverage.",
+    "Station rankings may include multiple detectors on the same congestion corridor."
+  ]
+}

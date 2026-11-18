@@ -14,7 +14,15 @@ def main():
     b.add_argument("--metadata-dir", required=True)
     b.add_argument("--output", required=True)
     b.add_argument("--config", default="configs/pilot.json")
-    for name in ["verify", "model", "check-model", "eda", "atlas-export", "atlas-load"]:
+    for name in [
+        "verify",
+        "model",
+        "check-model",
+        "eda",
+        "sensitivity",
+        "atlas-export",
+        "atlas-load",
+    ]:
         c = sub.add_parser(name)
         c.add_argument("--output", required=True)
     c = sub.add_parser("collect")
@@ -71,6 +79,10 @@ def main():
         result = run(a.output)
     elif a.command == "eda":
         from .eda import run
+
+        result = run(a.output)
+    elif a.command == "sensitivity":
+        from .sensitivity import run
 
         result = run(a.output)
     elif a.command in ["atlas-export", "atlas-load"]:

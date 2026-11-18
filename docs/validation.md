@@ -45,3 +45,25 @@ A separate two-day synthetic integration check exercises a metadata rename and
 a relocation. Spark and independent SQL agree on four station-days, three
 episodes and the single section that passes the full-period coverage gate.
 Synthetic rows are excluded from reported source and analysis counts.
+
+The revised model was also executed on every available 2023 weekday (all 260).
+It retained 78,027,482 mainline records, with 35 records excluded because a station
+was absent from the metadata effective on that snapshot date. It found 69,243
+episodes. Independent SQL matched all 271,342 calendar station-days, all episodes,
+all interval quality flags and the complete 253-section eligible cohort. The
+analysis ran in 404.799 seconds with Spark local[2]. These are single-year results.
+
+The `sensitivity` command changes one measurement assumption at a time and
+reconstructs episodes from numeric fields in DuckDB. Its baseline must reproduce
+the Spark cohort and key metrics before any scenario is reported. In 2023, the
+30 mph scenario retains six of the baseline top ten; 40 mph and a 20-minute
+minimum each retain nine. Requiring at least 90% observed lane points reduces the
+eligible cohort from 253 to 235 while retaining the baseline top ten. These
+results support showing threshold choices and coverage together rather than
+presenting one ranking as invariant.
+
+Thirty-one tests pass, including collector recovery after an HTTP failure and a
+synthetic boundary case for the speed and episode-duration thresholds. Tests in
+the local working copy completed in 0.80 seconds. Cloud-only intermediate files
+caused a separate read failure in a first 2023 attempt; the successful run rebuilt
+all inputs from the original gzip downloads in local temporary storage.

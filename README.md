@@ -124,3 +124,22 @@ and has no incident ground-truth labels.
 Use only free services. No billing account upgrade, paid model API, GKE cluster,
 or paid database tier is required. Keep connection strings out of source, ZIPs,
 slides, logs and recordings. Stop local collectors when the demo is finished.
+
+### Local working storage
+
+Keep active Spark output, streaming checkpoints and SQLite files on a local disk.
+During development, automatic cloud eviction of intermediate Parquet files caused
+a read failure. Rebuilding from the preserved gzip downloads in local temporary
+storage resolved it. All analytical paths accept absolute directories, and
+`OC_RESULTS` and `OC_LIVE` select those directories for the dashboard.
+
+For threshold comparisons after a verified run:
+
+```bash
+oc-congestion sensitivity --output artifacts/history
+```
+
+The baseline is checked against Spark before alternative thresholds are reported.
+See `examples/year_2023` for a complete, independently checked single-year run.
+The 2022–2025 final analysis is still being assembled; these examples do not claim
+to represent the completed four-year scope.

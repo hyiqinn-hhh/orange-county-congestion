@@ -12,6 +12,10 @@ The final run covers **all 1,042 available weekdays in 2022–2025**. The expect
 * Within a fixed cohort of **127 locations qualified in every year**, mean episode minutes increase from **13.01 in 2022 to 18.93 in 2025 (45.5%)**. Locations receive equal weight. This is a descriptive cohort trend, not an estimate for the whole county.
 * Coverage matters: **34.1%** of retained records report zero observed lane points. Only **321 locations** pass full-period eligibility; 263 have any qualifying episode. A 30 mph cutoff retains only five of the baseline top ten.
 
+## Cloud pipeline
+
+The pipeline uses explicit bronze, silver and gold layers. Distributed historical processing, scheduled collection, deployment commands and operational checks are documented in [cloud pipeline](docs/cloud_pipeline.md). Five runnable analytical queries and their validation are in [analytical queries](sql/analysis/README.md). Cloud execution evidence is kept in `examples/cloud`; job status must be checked before describing a run as complete.
+
 ## Architecture and class tools
 
 ```mermaid
@@ -34,7 +38,7 @@ flowchart LR
  K --> U
 ```
 
-**Spark, DuckDB and MongoDB Atlas** are the three class tools. Spark executes locally with two worker threads; this is not a deployed distributed cluster. The measured batch run took about 26 minutes. DuckDB independently reconstructs episodes from numeric fields. Atlas stores bounded monthly documents, recomputes the ranking using MQL, supports indexed location retrieval and has a verified Search index. Search is not counted as a fourth tool. SQLite is a transactional demonstration sink, and Streamlit is the interface.
+**Spark, DuckDB and MongoDB Atlas** are the three class tools. The committed historical baseline ran locally with two worker threads in about 26 minutes. The cloud execution uses a Dataproc master and two separate worker computers; its completion and runtime are recorded in cloud evidence. DuckDB independently reconstructs episodes from numeric fields. Atlas stores bounded monthly documents, recomputes the ranking using MQL, supports indexed location retrieval and has a verified Search index. Search is not counted as a fourth tool. SQLite is a transactional demonstration sink, and Streamlit is the interface.
 
 The app uses **actual returned Atlas query results saved as a verified snapshot**, with source-run, period, rule, cohort and value checks. It does not require credentials to demonstrate the results, and does not issue a live database query on every page load. Sidebar name filtering is local. The separate Atlas Search command demonstrates the server-side name search.
 

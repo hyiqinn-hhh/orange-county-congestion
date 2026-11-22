@@ -1,0 +1,83 @@
+{
+  "source_run": {
+    "source_rows": 766856056,
+    "mainline_rows": 314168311,
+    "metadata_unmatched_rows": 35,
+    "metadata_conflict_rows": 62942,
+    "metadata_conflict_versions": 1,
+    "files": 1042,
+    "expected_weekdays": 1043,
+    "missing_source_dates": [
+      "2025-11-28"
+    ],
+    "dst_excluded_dates": [],
+    "eligible_sections": 321,
+    "episodes": 305613,
+    "rule_id": "cde387f4b2b1e8c6",
+    "spark_version": "3.5.3",
+    "spark_master": "local[2]",
+    "runtime_seconds": 1561.519
+  },
+  "query_count": 5,
+  "all_passed": true,
+  "queries": [
+    {
+      "query": "01_recurring_hotspots.sql",
+      "rows": 321,
+      "runtime_seconds": 0.070652,
+      "sql_sha256": "12e02098bb579e4110c152811cf32d38964d9e3eabaf16506ba0503e9b46d82b",
+      "parameters": {
+        "required_days": 835
+      },
+      "validation": "All ranking cohort and metric values agree with Spark gold",
+      "passed": true
+    },
+    {
+      "query": "02_episode_boundaries.sql",
+      "rows": 1,
+      "runtime_seconds": 0.033563,
+      "sql_sha256": "d7badd9ab1024978af18baebee3215f77553a7e841e458d3c24561476163d46c",
+      "parameters": {
+        "station_id": 1204023,
+        "day": "2022-01-18",
+        "observed": 80,
+        "speed": 35,
+        "minimum_minutes": 15
+      },
+      "validation": "Every reconstructed episode on the selected station-day agrees with Spark",
+      "passed": true
+    },
+    {
+      "query": "03_congestion_timing.sql",
+      "rows": 24,
+      "runtime_seconds": 0.013657,
+      "sql_sha256": "4436745f6e7703cbbb197e8ff5fd74a93b7503a2a719a94cabc62efc5d288848",
+      "parameters": {
+        "section_id": "1204023:395ab72856c3"
+      },
+      "validation": "Hourly minutes conserve all qualifying minutes and match the daily mean",
+      "passed": true
+    },
+    {
+      "query": "04_matched_annual_trend.sql",
+      "rows": 4,
+      "runtime_seconds": 0.025846,
+      "sql_sha256": "03b8e87d178fe30f74b6e5565c8ce05390aa336b8deb62e475a1996e34ba2e10",
+      "parameters": {
+        "period_coverage": 0.8
+      },
+      "validation": "All annual cohort values agree with independent pandas grouping",
+      "passed": true
+    },
+    {
+      "query": "05_priority_robustness.sql",
+      "rows": 50,
+      "runtime_seconds": 0.048017,
+      "sql_sha256": "a89acf29dc4fe61b0588d13805ae53d2aa98ca23f151eeed08131ed34b27b495",
+      "parameters": {},
+      "validation": "Every scenario top-ten overlap agrees with the sensitivity report",
+      "passed": true
+    }
+  ],
+  "performance_note": "Measured local wall time, two DuckDB threads; EXPLAIN ANALYZE files include a second execution. Q2 scans one date partition. Timings are not distributed benchmarks."
+}

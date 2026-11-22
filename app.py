@@ -10,6 +10,16 @@ import streamlit as st
 st.set_page_config(page_title="Orange County congestion", layout="wide")
 root = Path(os.getenv("OC_RESULTS", "artifacts/pilot"))
 live = Path(os.getenv("OC_LIVE", "artifacts/live"))
+if os.getenv("PEMS_BUCKET"):
+    @st.cache_data(ttl=30)
+    def refresh_cloud(bucket_name, gold_directory, live_directory):
+        from oc_congestion.cloud_store import sync
+        return sync(bucket_name, gold_directory, live_directory)
+    try:
+        refresh_cloud(os.environ["PEMS_BUCKET"], str(root), str(live))
+    except Exception:
+        st.error("Cloud results are not available yet. The verified historical run must finish before serving.")
+        st.stop()
 st.title("Recurring freeway congestion in Orange County")
 st.write(
     "A screening tool for transportation planners and operations staff. Rankings identify monitored sections to investigate. They do not establish congestion causes or justify road expansion."
@@ -300,6 +310,17 @@ with tabs[3]:
     st.write(
         "Current Caltrans lane-closure reports. A matching freeway/direction gives corridor context only. These current closures cannot explain historical congestion."
     )
+    status_path = live / "status.json"
+    if status_path.exists():
+        status = json.loads(status_path.read_text())
+        if not status.get("closure_success"):
+            st.warning("The most recent collection cycle failed; showing the last successful closure snapshot.")
+        with st.expander("Collection and processing status"):
+            st.json(status)
+    pems_path = live / "pems_latest.json"
+    if pems_path.exists():
+        with st.expander("Latest PeMS arrival processed by Spark"):
+            st.json(json.loads(pems_path.read_text()))
     p = live / "latest.json"
     if p.exists() and json.loads(p.read_text()):
         closures = pd.DataFrame(json.loads(p.read_text()))

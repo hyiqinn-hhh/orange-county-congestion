@@ -1,0 +1,250 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Same physical locations must qualify in every calendar year. WITH annual AS (  SELECT section_id,year(date)::INTEGER AS year,count(*) AS eligible_days,  avg(episode_minutes) AS mean_episode_min,  avg(CASE WHEN episodes>0 THEN 1.0 ELSE 0.0 END) AS recurrence  FROM station_days WHERE eligible GROUP BY section_id,year(date) ), qualified AS (  SELECT a.* FROM annual a JOIN expected_years y USING(year)  WHERE a.eligible_days >= ceil(y.expected_days*$period_coverage) ), cohort AS (  SELECT section_id FROM qualified GROUP BY section_id  HAVING count(*)=(SELECT count(*) FROM expected_years) ), summary AS (  SELECT year,count(*) AS sections,sum(eligible_days) AS eligible_section_days,  avg(mean_episode_min) AS mean_episode_min,avg(recurrence) AS mean_recurrence  FROM qualified JOIN cohort USING(section_id) GROUP BY year ) SELECT *,mean_episode_min/first_value(mean_episode_min) OVER (ORDER BY year)-1 AS change_from_first_year FROM summary ORDER BY year;
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0245s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│            CTE            │
+│    ────────────────────   │
+│    CTE Name: qualified    │
+│       Table Index: 1      │
+│                           ├───────────────────────────────────────────┐
+│                           │                                           │
+│                           │                                           │
+│           0 rows          │                                           │
+│           0.00s           │                                           │
+└─────────────┬─────────────┘                                           │
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │          ORDER_BY         │
+│    ────────────────────   │                             │    ────────────────────   │
+│         section_id        │                             │     summary."year" ASC    │
+│            year           │                             │                           │
+│       eligible_days       │                             │                           │
+│      mean_episode_min     │                             │                           │
+│         recurrence        │                             │                           │
+│                           │                             │           0.00s           │
+│                           │                             │                           │
+│                           │                             │                           │
+│         1,753 rows        │                             │           4 rows          │
+│           0.00s           │                             │          (0.00s)          │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         HASH_JOIN         │                             │         PROJECTION        │
+│    ────────────────────   │                             │    ────────────────────   │
+│      Join Type: INNER     │                             │            year           │
+│                           │                             │          sections         │
+│        Conditions:        │                             │   eligible_section_days   │
+│CAST(year AS BIGINT) = year│                             │      mean_episode_min     │
+│   CAST(eligible_days AS   │                             │      mean_recurrence      │
+│    DOUBLE) >= ceil((CAST  ├──────────────┐              │   change_from_first_year  │
+│ (expected_days AS DOUBLE) │              │              │                           │
+│          * 0.8))          │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │                           │
+│                           │              │              │           0.00s           │
+│         1,753 rows        │              │              │           4 rows          │
+│           0.00s           │              │              │          (0.00s)          │
+└─────────────┬─────────────┘              │              └─────────────┬─────────────┘
+┌─────────────┴─────────────┐┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+│         PROJECTION        ││         TABLE_SCAN        ││         PROJECTION        │
+│    ────────────────────   ││    ────────────────────   ││    ────────────────────   │
+│         section_id        ││   Function: PANDAS_SCAN   ││             #0            │
+│            year           ││                           ││             #1            │
+│       eligible_days       ││        Projections:       ││             #2            │
+│      mean_episode_min     ││            year           ││             #3            │
+│         recurrence        ││       expected_days       ││             #4            │
+│                           ││                           ││             #5            │
+│                           ││                           ││                           │
+│                           ││                           ││                           │
+│                           ││                           ││                           │
+│           0.00s           ││           0.00s           ││           4 rows          │
+│          (0.00s)          ││          (0.00s)          ││           0.00s           │
+└─────────────┬─────────────┘└───────────────────────────┘└─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │           WINDOW          │
+│    ────────────────────   │                             │    ────────────────────   │
+│             #0            │                             │        Projections:       │
+│__internal_decompress_integ│                             │        FIRST_VALUE        │
+│    ral_bigint(#1, 2022)   │                             │  (mean_episode_min) OVER  │
+│             #2            │                             │  (ORDER BY year ASC NULLS │
+│             #3            │                             │            LAST)          │
+│             #4            │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│         3,339 rows        │                             │           0.00s           │
+│           0.00s           │                             │          (0.00s)          │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │                             │       HASH_GROUP_BY       │
+│    ────────────────────   │                             │    ────────────────────   │
+│          Groups:          │                             │         Groups: #0        │
+│             #0            │                             │                           │
+│             #1            │                             │        Aggregates:        │
+│                           │                             │        count_star()       │
+│        Aggregates:        │                             │          sum(#1)          │
+│        count_star()       │                             │          avg(#2)          │
+│          avg(#2)          │                             │          avg(#3)          │
+│          avg(#3)          │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│                           │                             │                           │
+│         3,339 rows        │                             │           0.00s           │
+│           0.01s           │                             │          (0.00s)          │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         PROJECTION        │                             │         PROJECTION        │
+│    ────────────────────   │                             │    ────────────────────   │
+│         section_id        │                             │            year           │
+│__internal_compress_integra│                             │       eligible_days       │
+│  l_utinyint("year"(date), │                             │      mean_episode_min     │
+│            2022)          │                             │         recurrence        │
+│      episode_minutes      │                             │                           │
+│ CASE  WHEN ((episodes > 0)│                             │                           │
+│ ) THEN (1.0) ELSE 0.0 END │                             │                           │
+│                           │                             │                           │
+│                           │                             │           0.00s           │
+│                           │                             │                           │
+│        607,575 rows       │                             │          508 rows         │
+│           0.00s           │                             │          (0.00s)          │
+└─────────────┬─────────────┘                             └─────────────┬─────────────┘
+┌─────────────┴─────────────┐                             ┌─────────────┴─────────────┐
+│         TABLE_SCAN        │                             │         HASH_JOIN         │
+│    ────────────────────   │                             │    ────────────────────   │
+│         Function:         │                             │      Join Type: INNER     │
+│        READ_PARQUET       │                             │                           │
+│                           │                             │        Conditions:        │
+│        Projections:       │                             │  section_id = section_id  │
+│            date           │                             │                           │
+│         section_id        │                             │                           │
+│          episodes         │                             │                           │
+│      episode_minutes      │                             │                           │
+│                           │                             │           0.00s           │
+│     Filters: eligible     │                             │                           ├──────────────┐
+│    Total Files Read: 1    │                             │                           │              │
+│                           │                             │                           │              │
+│        Filename(s):       │                             │                           │              │
+│   /private/tmp/oc-final   │                             │                           │              │
+│    -history/station_day   │                             │                           │              │
+│          .parquet         │                             │                           │              │
+│                           │                             │                           │              │
+│                           │                             │                           │              │
+│                           │                             │                           │              │
+│        607,575 rows       │                             │          508 rows         │              │
+│           0.01s           │                             │          (0.00s)          │              │
+└───────────────────────────┘                             └─────────────┬─────────────┘              │
+                                                          ┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+                                                          │          CTE_SCAN         ││         PROJECTION        │
+                                                          │    ────────────────────   ││    ────────────────────   │
+                                                          │        CTE Index: 1       ││         section_id        │
+                                                          │                           ││                           │
+                                                          │                           ││                           │
+                                                          │                           ││                           │
+                                                          │         1,753 rows        ││          127 rows         │
+                                                          │           0.00s           ││           0.00s           │
+                                                          └───────────────────────────┘└─────────────┬─────────────┘
+                                                                                       ┌─────────────┴─────────────┐
+                                                                                       │         HASH_JOIN         │
+                                                                                       │    ────────────────────   │
+                                                                                       │      Join Type: INNER     │
+                                                                                       │                           │
+                                                                                       │        Conditions:        │
+                                                                                       │  count_star() = SUBQUERY  ├──────────────┐
+                                                                                       │                           │              │
+                                                                                       │                           │              │
+                                                                                       │                           │              │
+                                                                                       │          127 rows         │              │
+                                                                                       │           0.00s           │              │
+                                                                                       └─────────────┬─────────────┘              │
+                                                                                       ┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+                                                                                       │       HASH_GROUP_BY       ││         PROJECTION        │
+                                                                                       │    ────────────────────   ││    ────────────────────   │
+                                                                                       │         Groups: #0        ││ CASE  WHEN ((#1 > 1)) THEN│
+                                                                                       │                           ││   ("error"('More than one │
+                                                                                       │        Aggregates:        ││      row returned by a    │
+                                                                                       │        count_star()       ││     subquery used as an   │
+                                                                                       │                           ││     expression - scalar   │
+                                                                                       │                           ││     subqueries can only   │
+                                                                                       │                           ││    return a single row.   │
+                                                                                       │                           ││          Use "SET         │
+                                                                                       │           0.00s           ││ scalar_subquery_error_on_m│
+                                                                                       │                           ││   ultiple_rows=false" to  │
+                                                                                       │                           ││     revert to previous    │
+                                                                                       │                           ││   behavior of returning a │
+                                                                                       │                           ││ random row.')) ELSE #0 END│
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │          732 rows         ││           1 row           │
+                                                                                       │          (0.00s)          ││           0.00s           │
+                                                                                       └─────────────┬─────────────┘└─────────────┬─────────────┘
+                                                                                       ┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+                                                                                       │         PROJECTION        ││    UNGROUPED_AGGREGATE    │
+                                                                                       │    ────────────────────   ││    ────────────────────   │
+                                                                                       │         section_id        ││        Aggregates:        │
+                                                                                       │                           ││        "first"(#0)        │
+                                                                                       │                           ││        count_star()       │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │           0.00s           ││                           │
+                                                                                       │         1,753 rows        ││           1 row           │
+                                                                                       │          (0.00s)          ││           0.00s           │
+                                                                                       └─────────────┬─────────────┘└─────────────┬─────────────┘
+                                                                                       ┌─────────────┴─────────────┐┌─────────────┴─────────────┐
+                                                                                       │          CTE_SCAN         ││         PROJECTION        │
+                                                                                       │    ────────────────────   ││    ────────────────────   │
+                                                                                       │        CTE Index: 1       ││             #0            │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │                           ││                           │
+                                                                                       │         1,753 rows        ││           1 row           │
+                                                                                       │           0.00s           ││           0.00s           │
+                                                                                       └───────────────────────────┘└─────────────┬─────────────┘
+                                                                                                                    ┌─────────────┴─────────────┐
+                                                                                                                    │    UNGROUPED_AGGREGATE    │
+                                                                                                                    │    ────────────────────   │
+                                                                                                                    │        Aggregates:        │
+                                                                                                                    │        count_star()       │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │           1 row           │
+                                                                                                                    │           0.00s           │
+                                                                                                                    └─────────────┬─────────────┘
+                                                                                                                    ┌─────────────┴─────────────┐
+                                                                                                                    │         PROJECTION        │
+                                                                                                                    │    ────────────────────   │
+                                                                                                                    │             42            │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │           4 rows          │
+                                                                                                                    │           0.00s           │
+                                                                                                                    └─────────────┬─────────────┘
+                                                                                                                    ┌─────────────┴─────────────┐
+                                                                                                                    │         TABLE_SCAN        │
+                                                                                                                    │    ────────────────────   │
+                                                                                                                    │   Function: PANDAS_SCAN   │
+                                                                                                                    │     Projections: year     │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │                           │
+                                                                                                                    │           4 rows          │
+                                                                                                                    │           0.00s           │
+                                                                                                                    └───────────────────────────┘

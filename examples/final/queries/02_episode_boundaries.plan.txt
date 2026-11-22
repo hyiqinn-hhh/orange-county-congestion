@@ -1,0 +1,331 @@
+┌─────────────────────────────────────┐
+│┌───────────────────────────────────┐│
+││    Query Profiling Information    ││
+│└───────────────────────────────────┘│
+└─────────────────────────────────────┘
+EXPLAIN ANALYZE -- Independent numeric quality screening and gap-and-island windows. -- The chosen date is restricted at the file scan; no full-history interval scan. WITH usable_slow AS (  SELECT station_version_id,section_id,station_id,date,timestamp_local,flow,  lag(timestamp_local) OVER (PARTITION BY station_version_id,date ORDER BY timestamp_local) AS previous  FROM intervals  WHERE station_id=$station_id AND date=CAST($day AS DATE)  AND percent_observed BETWEEN $observed AND 100  AND speed BETWEEN 0 AND 100 AND flow>=0 AND isfinite(flow)  AND speed < $speed ), starts AS (  SELECT *,CASE WHEN previous IS NULL OR timestamp_local-previous<>INTERVAL '5 minutes' THEN 1 ELSE 0 END AS boundary  FROM usable_slow ), islands AS (  SELECT *,sum(boundary) OVER (PARTITION BY station_version_id,date ORDER BY timestamp_local) AS island  FROM starts ) SELECT station_version_id,section_id,station_id,date,min(timestamp_local) AS start,  max(timestamp_local)+INTERVAL '5 minutes' AS end_exclusive,  count(*)*5 AS duration_min,sum(flow) AS flow_sum FROM islands GROUP BY station_version_id,section_id,station_id,date,island HAVING count(*)*5 >= $minimum_minutes ORDER BY start;
+┌────────────────────────────────────────────────┐
+│┌──────────────────────────────────────────────┐│
+││              Total Time: 0.0047s             ││
+│└──────────────────────────────────────────────┘│
+└────────────────────────────────────────────────┘
+┌───────────────────────────┐
+│           QUERY           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│      EXPLAIN_ANALYZE      │
+│    ────────────────────   │
+│                           │
+│           0 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│__internal_decompress_integ│
+│  ral_integer(#2, 1204023) │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│             #7            │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│          ORDER_BY         │
+│    ────────────────────   │
+│        min(islands        │
+│   .timestamp_local) ASC   │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│__internal_compress_integra│
+│  l_utinyint(#2, 1204023)  │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│             #7            │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│     station_version_id    │
+│         section_id        │
+│         station_id        │
+│            date           │
+│           start           │
+│       end_exclusive       │
+│        duration_min       │
+│          flow_sum         │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #5            │
+│             #6            │
+│             #7            │
+│             #8            │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│           FILTER          │
+│    ────────────────────   │
+│    (count_star() >= 3)    │
+│                           │
+│                           │
+│                           │
+│           1 row           │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│__internal_decompress_integ│
+│  ral_integer(#2, 1204023) │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│             #7            │
+│             #8            │
+│                           │
+│                           │
+│                           │
+│           4 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│       HASH_GROUP_BY       │
+│    ────────────────────   │
+│          Groups:          │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│                           │
+│        Aggregates:        │
+│        count_star()       │
+│          min(#5)          │
+│          max(#6)          │
+│          sum(#7)          │
+│                           │
+│                           │
+│                           │
+│           4 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│     station_version_id    │
+│         section_id        │
+│         station_id        │
+│            date           │
+│           island          │
+│      timestamp_local      │
+│      timestamp_local      │
+│            flow           │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│__internal_compress_integra│
+│  l_utinyint(#2, 1204023)  │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│     station_version_id    │
+│         section_id        │
+│         station_id        │
+│            date           │
+│      timestamp_local      │
+│            flow           │
+│           island          │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│             #7            │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│           WINDOW          │
+│    ────────────────────   │
+│        Projections:       │
+│    sum(boundary) OVER     │
+│       (PARTITION BY       │
+│  station_version_id, date │
+│  ORDER BY timestamp_local │
+│       ASC NULLS LAST)     │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│     station_version_id    │
+│         section_id        │
+│         station_id        │
+│            date           │
+│      timestamp_local      │
+│            flow           │
+│          boundary         │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│     station_version_id    │
+│         section_id        │
+│         station_id        │
+│            date           │
+│      timestamp_local      │
+│            flow           │
+│          previous         │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         PROJECTION        │
+│    ────────────────────   │
+│             #0            │
+│             #1            │
+│             #2            │
+│             #3            │
+│             #4            │
+│             #5            │
+│             #6            │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│           WINDOW          │
+│    ────────────────────   │
+│        Projections:       │
+│ LAG(timestamp_local) OVER │
+│       (PARTITION BY       │
+│  station_version_id, date │
+│  ORDER BY timestamp_local │
+│       ASC NULLS LAST)     │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└─────────────┬─────────────┘
+┌─────────────┴─────────────┐
+│         TABLE_SCAN        │
+│    ────────────────────   │
+│         Function:         │
+│        READ_PARQUET       │
+│                           │
+│        Projections:       │
+│      timestamp_local      │
+│         station_id        │
+│            flow           │
+│     station_version_id    │
+│         section_id        │
+│            date           │
+│                           │
+│          Filters:         │
+│     station_id=1204023    │
+│ percent_observed>=80.0 AND│
+│   percent_observed<=100.0 │
+│   flow>=0.0 AND isfinite  │
+│           (flow)          │
+│ speed>=0.0 AND speed<35.0 │
+│                           │
+│    Total Files Read: 1    │
+│                           │
+│        Filename(s):       │
+│   /private/tmp/oc-final   │
+│ -history/traffic_5min/date│
+│   =2022-01-18/*.parquet   │
+│                           │
+│                           │
+│                           │
+│           6 rows          │
+│           0.00s           │
+└───────────────────────────┘

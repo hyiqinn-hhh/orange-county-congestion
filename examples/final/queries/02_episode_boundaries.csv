@@ -1,0 +1,2 @@
+station_version_id,section_id,station_id,date,start,end_exclusive,duration_min,flow_sum
+1204023@2021-05-18,1204023:395ab72856c3,1204023,2022-01-18,2022-01-18 09:55:00,2022-01-18 10:10:00,15,1429.0

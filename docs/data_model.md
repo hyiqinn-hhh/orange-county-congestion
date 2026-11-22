@@ -1,5 +1,7 @@
 # Data model
 
+Bronze preserves source fields and provenance. Silver contains typed, quality-flagged observations joined to dated station metadata. Gold contains episodes and decision-ready daily, monthly and period summaries. See [cloud pipeline](cloud_pipeline.md) for storage paths, runtime responsibilities and streaming behavior.
+
 | Dataset | Grain and key | Purpose |
 |---|---|---|
 | Source audit | Downloaded file + checksum | Source bytes, row counts, date coverage and provenance |

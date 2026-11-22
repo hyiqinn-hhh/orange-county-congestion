@@ -1,0 +1,10 @@
+.git
+artifacts
+examples
+presentation
+__pycache__
+.pytest_cache
+*.pyc
+.env
+work
+outputs

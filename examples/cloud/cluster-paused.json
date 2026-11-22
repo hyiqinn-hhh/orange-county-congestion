@@ -1,0 +1,13 @@
+{
+  "config": {
+    "lifecycleConfig": {
+      "autoDeleteTime": "2026-11-23T01:15:31.212450Z",
+      "idleDeleteTtl": "1200s",
+      "idleStartTime": "2026-11-22T23:33:28.123192Z"
+    }
+  },
+  "status": {
+    "state": "STOPPED",
+    "stateStartTime": "2026-11-22T23:35:58.494960Z"
+  }
+}

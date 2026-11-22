@@ -1,0 +1,49 @@
+{
+  "driverControlFilesUri": "gs://dataproc-staging-us-central1-1084079561709-b3ef68pq/google-cloud-dataproc-metainfo/d7491584-fcbb-43c0-ac20-0313db87e359/jobs/d21b8774a41245a2bc48d1dc271a51c4/",
+  "driverOutputResourceUri": "gs://dataproc-staging-us-central1-1084079561709-b3ef68pq/google-cloud-dataproc-metainfo/d7491584-fcbb-43c0-ac20-0313db87e359/jobs/d21b8774a41245a2bc48d1dc271a51c4/driveroutput",
+  "jobUuid": "496cdd5f-98c1-39f6-920c-24c59c7e0c85",
+  "placement": {
+    "clusterName": "pems-history",
+    "clusterUuid": "d7491584-fcbb-43c0-ac20-0313db87e359"
+  },
+  "pysparkJob": {
+    "args": [
+      "--bucket",
+      "finalproject-515523-pems",
+      "--run",
+      "history-2022-2025-20261122"
+    ],
+    "mainPythonFileUri": "gs://finalproject-515523-pems/code/history_job.py",
+    "properties": {
+      "spark.submit.deployMode": "client"
+    }
+  },
+  "reference": {
+    "jobId": "d21b8774a41245a2bc48d1dc271a51c4",
+    "projectId": "finalproject-515523"
+  },
+  "status": {
+    "state": "RUNNING",
+    "stateStartTime": "2026-11-22T23:21:05.209839Z"
+  },
+  "statusHistory": [
+    {
+      "state": "PENDING",
+      "stateStartTime": "2026-11-22T23:19:49.373808Z"
+    },
+    {
+      "state": "SETUP_DONE",
+      "stateStartTime": "2026-11-22T23:19:49.500344Z"
+    }
+  ],
+  "yarnApplications": [
+    {
+      "memoryMbSeconds": "3839919",
+      "name": "OrangeCountyCongestion",
+      "progress": 0.1,
+      "state": "RUNNING",
+      "trackingUrl": "http://pems-history-m.us-central1-a.c.finalproject-515523.internal.:8088/proxy/application_1795389504425_0001/",
+      "vcoreSeconds": "2221"
+    }
+  ]
+}

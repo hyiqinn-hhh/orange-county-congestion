@@ -1,0 +1,54 @@
+{
+  "artifacts": {
+    "images": [
+      "us-central1-docker.pkg.dev/finalproject-515523/pems/dashboard:20261122"
+    ]
+  },
+  "createTime": "2026-11-22T23:21:28.893231523Z",
+  "id": "ab39930f-c28c-46f6-8333-94389f04f8c6",
+  "images": [
+    "us-central1-docker.pkg.dev/finalproject-515523/pems/dashboard:20261122"
+  ],
+  "logUrl": "https://console.cloud.google.com/cloud-build/builds/ab39930f-c28c-46f6-8333-94389f04f8c6?project=1084079561709",
+  "name": "projects/1084079561709/locations/global/builds/ab39930f-c28c-46f6-8333-94389f04f8c6",
+  "options": {
+    "logging": "CLOUD_LOGGING_ONLY",
+    "pool": {},
+    "workerRelease": "legacy"
+  },
+  "projectId": "finalproject-515523",
+  "queueTtl": "3600s",
+  "serviceAccount": "projects/finalproject-515523/serviceAccounts/pems-builder@finalproject-515523.iam.gserviceaccount.com",
+  "source": {
+    "storageSource": {
+      "bucket": "finalproject-515523-pems-builds",
+      "generation": "1795389688689197",
+      "object": "source/1795389688.216668-d65c667cd6fe45cab30b61e7e413257e.tgz"
+    }
+  },
+  "sourceProvenance": {
+    "resolvedStorageSource": {
+      "bucket": "finalproject-515523-pems-builds",
+      "generation": "1795389688689197",
+      "object": "source/1795389688.216668-d65c667cd6fe45cab30b61e7e413257e.tgz"
+    }
+  },
+  "status": "QUEUED",
+  "steps": [
+    {
+      "args": [
+        "build",
+        "-f",
+        "cloud/Dockerfile",
+        "-t",
+        "us-central1-docker.pkg.dev/finalproject-515523/pems/dashboard:20261122",
+        "."
+      ],
+      "name": "gcr.io/cloud-builders/docker"
+    }
+  ],
+  "substitutions": {
+    "_IMAGE": "us-central1-docker.pkg.dev/finalproject-515523/pems/dashboard:20261122"
+  },
+  "timeout": "3600s"
+}

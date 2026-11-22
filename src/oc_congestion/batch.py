@@ -90,8 +90,9 @@ def episodes(traffic, rules):
     )
 
 
-def run(raw_dir, metadata_dir, output, config, bronze_dir=None):
-    rules = Rules(**config)
+def run(raw_dir, metadata_dir, output, config, bronze_dir=None,
+        bronze_data_uri=None, traffic_output=None):
+    rules = Rules(**{k: v for k, v in config.items() if k in Rules.__dataclass_fields__})
     out = Path(output)
     if out.exists() and any(out.iterdir()):
         raise ValueError("Use a new empty output directory to preserve run provenance")
@@ -118,9 +119,10 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None):
             audit = json.loads(p.read_text())
             if audit["date"] in day_strings:
                 landed = Path(bronze_dir) / "traffic" / f"{audit['date']}.parquet"
-                if not landed.exists():
+                if not bronze_data_uri and not landed.exists():
                     raise ValueError("Audit exists without landed data")
-                files.append(str(landed))
+                files.append(f"{bronze_data_uri.rstrip(chr(47))}/{audit['date']}.parquet"
+                             if bronze_data_uri else str(landed))
                 manifest.append(audit)
     if not files:
         raise ValueError("No source files match the configured dates")
@@ -254,11 +256,11 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None):
             "usable", F.coalesce(valid, F.lit(False))
         ).withColumn("rule_id", F.lit(rules.rule_id))
         traffic.write.mode("error").partitionBy("date").parquet(
-            str(out / "traffic_5min")
+            traffic_output or str(out / "traffic_5min")
         )
         # Reuse the durable columnar stage rather than caching the full history
         # or repeatedly evaluating the source join for every downstream action.
-        traffic = spark.read.parquet(str(out / "traffic_5min"))
+        traffic = spark.read.parquet(traffic_output or str(out / "traffic_5min"))
         e = episodes(traffic, rules).cache()
         ds = (
             spark.createDataFrame(
@@ -367,7 +369,12 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None):
             )
             p.to_csv(out / f"{name}.csv", index=False)
             p.to_parquet(out / f"{name}.parquet", index=False)
+        import socket
+        task_hosts = sorted(set(traffic.select("station_id").rdd.mapPartitions(
+            lambda rows: [socket.gethostname()] if next(rows, None) is not None else []
+        ).collect()))
         audit = {
+            "task_hosts": task_hosts,
             "source_rows": raw_rows,
             "mainline_rows": traffic.count(),
             "metadata_unmatched_rows": unmatched_rows,
@@ -383,7 +390,13 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None):
             "episodes": e.count(),
             "rule_id": rules.rule_id,
             "spark_version": spark.version,
-            "spark_master": rules.spark_master,
+            "spark_master": spark.sparkContext.master,
+            "spark_application_id": spark.sparkContext.applicationId,
+            "executor_status": spark.sparkContext._jsc.sc().getExecutorMemoryStatus().toString(),
+            "traffic_uri": traffic_output or str(out / "traffic_5min"),
+            "layers": {"bronze": bronze_data_uri or bronze_dir or raw_dir,
+                       "silver": traffic_output or str(out / "traffic_5min"),
+                       "gold": str(out)},
             "runtime_seconds": round(time.perf_counter() - started, 3),
         }
         (out / "run.json").write_text(json.dumps(audit, indent=2))

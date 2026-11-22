@@ -12,6 +12,8 @@ def main():
     source.add_argument("--raw-dir")
     source.add_argument("--bronze-dir")
     b.add_argument("--metadata-dir", required=True)
+    b.add_argument("--bronze-data-uri")
+    b.add_argument("--traffic-output")
     b.add_argument("--output", required=True)
     b.add_argument("--config", default="configs/pilot.json")
     for name in [
@@ -25,6 +27,9 @@ def main():
     ]:
         c = sub.add_parser(name)
         c.add_argument("--output", required=True)
+    c = sub.add_parser("queries")
+    c.add_argument("--output", required=True)
+    c.add_argument("--destination")
     c = sub.add_parser("collect")
     c.add_argument("--root", default="artifacts/live")
     c.add_argument("--polls", type=int, default=1)
@@ -63,7 +68,8 @@ def main():
         from .batch import run
 
         result = run(
-            a.raw_dir, a.metadata_dir, a.output, json.load(open(a.config)), a.bronze_dir
+            a.raw_dir, a.metadata_dir, a.output, json.load(open(a.config)), a.bronze_dir,
+            a.bronze_data_uri, a.traffic_output
         )
     elif a.command == "verify":
         from .verify import run
@@ -95,6 +101,9 @@ def main():
         from .atlas import search
 
         result = search(a.output, a.query)
+    elif a.command == "queries":
+        from .queries import run
+        result = run(a.output, a.destination)
     elif a.command == "collect":
         from .live import collect
 

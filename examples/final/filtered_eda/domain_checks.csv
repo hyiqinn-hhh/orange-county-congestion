@@ -1,0 +1,7 @@
+field,rule,outside_domain,denominator_records
+speed,0 <= speed <= 100 mph,0,179494835
+flow,flow >= 0 vehicles / 5 min,0,179494835
+occupancy,0 <= occupancy <= 1,0,179494835
+percent_observed,80 <= observed <= 100 percent,0,179494835
+Lanes,positive historical lane count,0,179494835
+length_miles,nonnegative reported segment length,0,179494835

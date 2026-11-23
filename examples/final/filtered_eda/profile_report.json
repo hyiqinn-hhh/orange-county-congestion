@@ -1,0 +1,107 @@
+{
+  "profile_version": 1,
+  "population": "Quality-screened five-minute mainline observations",
+  "input_silver_uri": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+  "filter": "persisted usable = true: percent observed >= 80 and <= 100, speed 0\u2013100 mph, finite nonnegative flow",
+  "scope": "All retained intervals; day and period eligibility are additional requirements for section rankings",
+  "shape": {
+    "rows": 179494835,
+    "first_local": "2022-01-03 00:00:00",
+    "last_local": "2025-12-31 23:55:00",
+    "missing_timestamp_local": 0,
+    "missing_date": 0,
+    "missing_station_id": 0,
+    "missing_station_version_id": 0,
+    "missing_section_id": 0,
+    "missing_Fwy": 0,
+    "missing_Dir": 0,
+    "missing_Name": 0,
+    "missing_speed": 0,
+    "missing_flow": 0,
+    "missing_occupancy": 0,
+    "missing_percent_observed": 0,
+    "missing_Lanes": 0,
+    "missing_length_miles": 0,
+    "missing_flow_per_lane": 0,
+    "blank_Name": 0,
+    "zero_speed": 0,
+    "zero_flow": 2161568,
+    "zero_occupancy": 2163328,
+    "zero_observed": 0,
+    "zero_flow_positive_occupancy": 7,
+    "zero_speed_positive_flow": 0,
+    "station_ids": 1012,
+    "physical_sections": 1013,
+    "station_versions": 2566,
+    "dates": 1036,
+    "corridor_directions": 27
+  },
+  "correlations": {
+    "speed_occupancy_pearson": -0.7730521749565082,
+    "speed_flow_per_lane_pearson": -0.46887415783487413,
+    "flow_per_lane_occupancy_pearson": 0.8127965590377971
+  },
+  "table_rows": {
+    "missingness": 15,
+    "domain_checks": 6,
+    "descriptive_statistics": 5,
+    "outlier_flags": 4,
+    "speed_histogram": 18,
+    "flow_histogram": 30,
+    "occupancy_histogram": 51,
+    "flow_per_lane_histogram": 28,
+    "observed_bands": 2,
+    "temporal": 5760,
+    "daily": 1036,
+    "stations": 2566,
+    "station_year": 3372,
+    "corridors": 27,
+    "speed_occupancy": 850,
+    "speed_flow": 202,
+    "tail_examples": 25
+  },
+  "quantiles": {
+    "method": "Spark percentile_approx",
+    "accuracy": 20000,
+    "probabilities": [
+      0.001,
+      0.01,
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.95,
+      0.99,
+      0.999
+    ],
+    "note": "Quantile estimates have rank approximation error; counts, min/max and grouped totals are exact."
+  },
+  "outlier_policy": "Tukey fences are review flags. Retain plausible congestion tails. No extra observations were removed for this EDA.",
+  "flow_per_lane_note": "Flow divided by a positive lane count from the effective metadata snapshot; historical lane-count uncertainty remains.",
+  "validation": {
+    "expected_filtered_rows": 179494835,
+    "count_conservation": {
+      "speed_histogram": 179494835,
+      "flow_histogram": 179494835,
+      "temporal": 179494835,
+      "daily": 179494835,
+      "stations": 179494835,
+      "corridors": 179494835,
+      "station_year": 179494835,
+      "observed_bands": 179494835
+    },
+    "all_passed": true
+  },
+  "spark": {
+    "version": "3.5.3",
+    "master": "yarn",
+    "application_id": "application_1795434083596_0001",
+    "task_hosts": [
+      "pems-eda-w-0",
+      "pems-eda-w-1"
+    ]
+  },
+  "finished_utc": "2026-11-23T12:09:41.762300+00:00",
+  "runtime_seconds": 1497.877,
+  "profiler_sha256": "f02020c745778997762da85664b09606071d8bfe8f2337d74573bbeda5aef018"
+}

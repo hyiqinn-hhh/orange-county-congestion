@@ -63,6 +63,12 @@ A usable interval has at least 80% observed lane points, finite speed from 0 thr
 
 Recurrence is affected eligible days / eligible days. Mean minutes, frequency and passages include zero-episode eligible days. Unknown days are not counted as congestion-free. Passages are recorded detector flow, not unique travelers. Physical section identities separate relocations while combining unchanged locations across metadata snapshots. See the [data model](docs/data_model.md).
 
+## Exploratory data analysis
+
+The executed [EDA notebook](notebooks/PeMS_Filtered_EDA.ipynb) profiles all **179,494,835 quality-screened five-minute observations**. It contains twelve figures, descriptive statistics, missing-value and domain checks, temporal and spatial comparisons, statistical tail review, and conclusions tied to pipeline choices. Interval patterns and coverage-qualified section outputs have separate denominators.
+
+The notebook includes the complete distributed profiling function. Its [CSV/JSON profiles and exported figures](examples/final/filtered_eda) are included, with a source-code hash and cloud execution provenance. Histogram bins and hourly totals also agree with the independent DuckDB profiles. Open the saved notebook directly in GitHub, or install `notebooks/requirements.txt` to regenerate its outputs locally. The notebook contains commands for a full cloud profile rebuild.
+
 ## Five checked analytical queries
 
 [`sql/analysis`](sql/analysis) contains runnable SQL for investigation priorities, episode boundaries, hourly timing, a fixed annual cohort and ranking robustness. Each query has a saved result, execution plan, SQL hash, parameters, timing and an independent check in [`examples/final/queries`](examples/final/queries). All five checks pass. The dashboard's **Analysis queries** tab shows the results and SQL for the recording.

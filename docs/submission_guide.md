@@ -1,32 +1,40 @@
-# Submission guide
+# Demonstration and submission
 
-The final submission has three parts: the private repository link, a ZIP of the project materials, and an approximately ten-minute walkthrough MP4. The student must arrange instructor access to the private repository and upload the files to the course portal. This project has not been submitted to that portal automatically.
+The presentation should answer one question: **which monitored Orange County freeway sections should Caltrans District 12 and OCTA investigate first for recurring congestion?** Open with the audience and decision, show how data quality changes the shortlist, then close with the priorities and their limits.
 
 ## Evidence mapped to the rubric
 
-| Rubric area | Evidence |
+| Area | Evidence to show |
 |---|---|
-| Business problem (20) | README framing; slides 1–2 and 15; distinguish repeated congestion from an isolated day |
-| Sources and challenges (20) | Source manifest and data_sources.md; slide 3; missing date, appended records, sparse metadata and observed/imputed coverage |
-| EDA (40) | Six saved figures; distributions and missingness report; slides 6–8; annual matched cohort and sensitivity |
-| Queries (40) | Spark windows, independent DuckDB SQL and actual Atlas aggregation; query snapshot, Search and indexed explain evidence; slides 9–12 |
-| Pipeline (40) | Rebuildable CLI and explicit data model; real Structured Streaming and checkpoint restart; slides 4–5 and 14; working app |
-| Findings (40) | Qualified hotspots, isolated-day contrast, matched annual trend, threshold dependence and limits; slides 9–11 and 15 |
+| Business problem (20) | Named planning/operations audience, recurring versus isolated congestion, investigation decision |
+| Sources and challenges (20) | 2022–2025 PeMS source inventory, metadata, public closure feed, access rights, missing date and quality flags |
+| EDA (40) | Shape/missingness, speed and coverage distributions, hourly timing, matched annual cohort and sensitivity charts |
+| Queries (40) | Five SQL files, results, independent checks and measured plans; Spark versus DuckDB versus fresh Atlas agreement |
+| Pipeline (40) | Bronze/silver/gold map, actual two-worker Spark execution, direct Atlas publication, scheduled streaming and public Cloud Run dashboard |
+| Findings (40) | Shortlist, duration/timing, cohort change, quality limits and a demonstration that closes the business question |
 
-The three class tools are Spark, DuckDB and MongoDB Atlas. The streaming branch uses a real public feed. The AI component includes a chronological anomaly model plus MCP-assisted summaries with numeric checks. The key ranking results are checked independently across Spark, SQL and server-returned MQL for the complete eligible cohort.
+## Ten-minute story
 
-## Demonstration sequence
+| Approximate time | Content |
+|---|---|
+| 0:00–1:00 | Business problem, named audience and what the answer changes |
+| 1:00–2:00 | PeMS sources, complete available weekday size, fields, rights and challenges |
+| 2:00–3:00 | Architecture, three class platforms, bronze/silver/gold and model |
+| 3:00–4:30 | EDA, missingness and how quality rules shape eligibility |
+| 4:30–6:00 | Findings, hourly timing, annual cohort and sensitivity; state supported decisions |
+| 6:00–9:00 | Live dashboard, a few substantial queries with results/SQL, cloud worker evidence, fresh streaming collection and model review |
+| 9:00–10:00 | Conclusions and quick repository walkthrough |
 
-1. Run the saved demo using the README commands.
-2. Rankings: show 321 eligible locations; search Imperial and filter SR-91 westbound.
-3. Section detail: open Imperial1; explain 845/877, duration, daily eligibility and passages.
-4. Annual comparison: explain the fixed 127-location cohort and its scope.
-5. Model review: show the held-out date, review flags and absence of incident accuracy claims.
-6. Live closures: show collection age, source age and planned versus reported activity.
-7. Data quality: show the independent checks and sensitivity results.
+Use the public dashboard for the cloud demonstration. Show Imperial1's 845/877 denominator and 220.8 daily episode minutes. Use **Analysis queries** to show recurrence, annual comparison and robustness results with their SQL and passed checks. **Data quality → Analysis coverage** contains both actual worker hosts. **Live closure context** shows collection age and the current timer outcome. A scheduled closure snapshot is actual live data; the archived PeMS arrival is an intake demonstration.
 
-The supplied MP4 uses synthetic narration, disclosed in the deck and transcript, over slides and actual captured application views. It is a rendered walkthrough rather than a continuous recording of mouse interactions. Review course rules on narration and replace it with your own recording if required. The editable PPTX and timestamped transcript support that replacement.
+End in GitHub: README and architecture → `src/oc_congestion` → `cloud` → five files in `sql/analysis` → checked outputs in `examples/final` and `examples/cloud` → dependency/run instructions. This connects implementation to results without narrating development history.
 
-## Limits to explain if asked
+## Submission package
 
-Coverage-qualified monitored locations are not the entire road network. The 35 mph definition is a measurement choice. Adjacent detectors may share a queue; passages are not unique travelers. Sparse metadata prevents exact historical relocation dates. Missing days remain unknown. Current 2026 closure context does not explain historical 2022–2025 congestion. Optional near-real-time PeMS speed-pattern alerts were not implemented.
+Submit the accessible GitHub link, a ZIP containing code/SQL/notebooks if any/slides/application, and the approximately ten-minute MP4 or Zoom recording. Keep the recording below fifteen minutes. Raw data is not required; the README identifies source access. Verify repository access from the professor's perspective before submitting. Never show keys, URIs, passwords or tokens in the repository, ZIP, slides or recording.
+
+The cloud implementation and saved evidence are reproducible from the repository. Slides and the recording must present the same cloud architecture, source counts and findings. The `presentation` folder contains presentation materials; review them against this story before the final recording rather than assuming they document a deployment they do not show.
+
+## Interpretation limits
+
+Qualified monitored locations are not the full road network. Adjacent detectors may observe the same queue. Threshold choices affect ranking. Sparse metadata does not reveal exact relocation dates. Unknown days stay unknown. Passages are not unique travelers. Current closures do not establish historical causes, and anomaly flags do not have validated incident accuracy. The system supports an investigation shortlist, not an investment-benefit estimate.

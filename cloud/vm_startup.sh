@@ -6,7 +6,9 @@ apt-get install -y -qq python3-venv openjdk-17-jre-headless unzip
 mkdir -p /opt/pems /var/lib/pems/metadata
 # Scope is the project's dedicated bucket, supplied in instance metadata.
 PEMS_BUCKET=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/attributes/pems-bucket)
-gcloud storage cp "gs://$PEMS_BUCKET/code/project.zip" /opt/pems/project.zip
+PEMS_BUNDLE=$(curl -fsS -H 'Metadata-Flavor: Google' http://metadata.google.internal/computeMetadata/v1/instance/attributes/pems-bundle || true)
+PEMS_BUNDLE=${PEMS_BUNDLE:-gs://$PEMS_BUCKET/code/project.zip}
+gcloud storage cp "$PEMS_BUNDLE" /opt/pems/project.zip
 unzip -o -q /opt/pems/project.zip -d /opt/pems/project
 python3 -m venv /opt/pems/venv
 /opt/pems/venv/bin/pip install -q 'pyspark==3.5.3' 'duckdb>=1.4,<2' 'pandas>=2.2,<3' 'pyarrow>=18,<24' google-cloud-storage 'setuptools>=68,<80'

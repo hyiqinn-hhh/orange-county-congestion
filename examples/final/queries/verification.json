@@ -1,5 +1,9 @@
 {
   "source_run": {
+    "task_hosts": [
+      "pems-history-w-0",
+      "pems-history-w-1"
+    ],
     "source_rows": 766856056,
     "mainline_rows": 314168311,
     "metadata_unmatched_rows": 35,
@@ -15,8 +19,16 @@
     "episodes": 305613,
     "rule_id": "cde387f4b2b1e8c6",
     "spark_version": "3.5.3",
-    "spark_master": "local[2]",
-    "runtime_seconds": 1561.519
+    "spark_master": "yarn",
+    "spark_application_id": "application_1795402693503_0001",
+    "executor_status": "Map(pems-history-m.us-central1-c.c.finalproject-515523.internal:38609 -> (3676726886,3676115122), pems-history-w-0.us-central1-c.c.finalproject-515523.internal:34611 -> (3676726886,3669615952), pems-history-w-1.us-central1-c.c.finalproject-515523.internal:39795 -> (3676726886,3671162846))",
+    "traffic_uri": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+    "layers": {
+      "bronze": "gs://finalproject-515523-pems/bronze/pems/traffic",
+      "silver": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+      "gold": "/tmp/pems-history-1q1pcsio/gold"
+    },
+    "runtime_seconds": 1692.074
   },
   "query_count": 5,
   "all_passed": true,
@@ -24,7 +36,7 @@
     {
       "query": "01_recurring_hotspots.sql",
       "rows": 321,
-      "runtime_seconds": 0.070652,
+      "runtime_seconds": 0.115476,
       "sql_sha256": "12e02098bb579e4110c152811cf32d38964d9e3eabaf16506ba0503e9b46d82b",
       "parameters": {
         "required_days": 835
@@ -35,7 +47,7 @@
     {
       "query": "02_episode_boundaries.sql",
       "rows": 1,
-      "runtime_seconds": 0.033563,
+      "runtime_seconds": 0.026551,
       "sql_sha256": "d7badd9ab1024978af18baebee3215f77553a7e841e458d3c24561476163d46c",
       "parameters": {
         "station_id": 1204023,
@@ -50,7 +62,7 @@
     {
       "query": "03_congestion_timing.sql",
       "rows": 24,
-      "runtime_seconds": 0.013657,
+      "runtime_seconds": 0.060293,
       "sql_sha256": "4436745f6e7703cbbb197e8ff5fd74a93b7503a2a719a94cabc62efc5d288848",
       "parameters": {
         "section_id": "1204023:395ab72856c3"
@@ -61,7 +73,7 @@
     {
       "query": "04_matched_annual_trend.sql",
       "rows": 4,
-      "runtime_seconds": 0.025846,
+      "runtime_seconds": 0.061753,
       "sql_sha256": "03b8e87d178fe30f74b6e5565c8ce05390aa336b8deb62e475a1996e34ba2e10",
       "parameters": {
         "period_coverage": 0.8
@@ -72,12 +84,13 @@
     {
       "query": "05_priority_robustness.sql",
       "rows": 50,
-      "runtime_seconds": 0.048017,
+      "runtime_seconds": 0.089819,
       "sql_sha256": "a89acf29dc4fe61b0588d13805ae53d2aa98ca23f151eeed08131ed34b27b495",
       "parameters": {},
       "validation": "Every scenario top-ten overlap agrees with the sensitivity report",
       "passed": true
     }
   ],
-  "performance_note": "Measured local wall time, two DuckDB threads; EXPLAIN ANALYZE files include a second execution. Q2 scans one date partition. Timings are not distributed benchmarks."
+  "performance_note": "Measured DuckDB wall time on the cloud driver. EXPLAIN ANALYZE includes a second execution. Q2 scans one date partition. These are not distributed-stage benchmarks.",
+  "execution_environment": "Google Cloud Dataproc driver; DuckDB single process, two threads"
 }

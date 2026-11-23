@@ -8,8 +8,8 @@
   "period_coverage": 0.8,
   "weekdays_only": true,
   "dst_policy": "exclude_transition_days",
-  "spark_master": "local[2]",
-  "shuffle_partitions": 8,
+  "spark_master": "yarn",
+  "shuffle_partitions": 64,
   "model_version": "stable_sections_v2",
   "rule_id": "cde387f4b2b1e8c6"
 }

@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Orange County congestion", layout="wide")
-root = Path(os.getenv("OC_RESULTS", "artifacts/pilot"))
+root = Path(os.getenv("OC_RESULTS", "examples/final"))
 live = Path(os.getenv("OC_LIVE", "artifacts/live"))
 if os.getenv("PEMS_BUCKET"):
     @st.cache_data(ttl=30)
@@ -16,13 +16,25 @@ if os.getenv("PEMS_BUCKET"):
         from oc_congestion.cloud_store import sync
         return sync(bucket_name, gold_directory, live_directory)
     try:
-        refresh_cloud(os.environ["PEMS_BUCKET"], str(root), str(live))
+        @st.fragment(run_every="60s")
+        def refresh_live_context():
+            refresh_cloud(os.environ["PEMS_BUCKET"], str(root), str(live))
+            state = live / "status.json"
+            signature = state.read_text() if state.exists() else ""
+            previous = st.session_state.get("cloud_context_signature")
+            st.session_state["cloud_context_signature"] = signature
+            if previous is not None and signature != previous:
+                st.rerun()
+        refresh_live_context()
     except Exception:
-        st.error("Cloud results are not available yet. The verified historical run must finish before serving.")
-        st.stop()
+        if (root / "cloud_run.json").exists():
+            st.warning("The latest cloud refresh is unavailable. Showing the last verified results.")
+        else:
+            st.error("Verified cloud results are not available.")
+            st.stop()
 st.title("Recurring freeway congestion in Orange County")
 st.write(
-    "A screening tool for transportation planners and operations staff. Rankings identify monitored sections to investigate. They do not establish congestion causes or justify road expansion."
+    "A screening tool for Caltrans District 12 and OCTA planners and operations staff. Rankings identify monitored sections to investigate. They do not establish congestion causes or justify road expansion."
 )
 
 
@@ -31,8 +43,6 @@ def read_tables(directory):
     candidates = [
         Path(directory),
         Path("examples/final"),
-        Path("examples/year_2023"),
-        Path("examples/revised_pilot"),
     ]
     for p in candidates:
         if (p / "rankings.parquet").exists():
@@ -123,6 +133,7 @@ tabs = st.tabs(
         "Live closure context",
         "Model review",
         "Annual comparison",
+        "Analysis queries",
     ]
 )
 with tabs[0]:
@@ -293,6 +304,7 @@ with tabs[2]:
         ("eda_report.json", "Data profile"),
         ("verification.json", "Independent calculation checks"),
         ("run.json", "Analysis coverage"),
+        ("cloud_verification.json", "Cloud execution checks"),
         ("atlas_verification.json", "Database comparison"),
         ("derived_measure_verification.json", "Frequency and volume checks"),
         ("sensitivity_report.json", "Threshold comparisons"),
@@ -320,7 +332,9 @@ with tabs[3]:
     pems_path = live / "pems_latest.json"
     if pems_path.exists():
         with st.expander("Latest PeMS arrival processed by Spark"):
-            st.json(json.loads(pems_path.read_text()))
+            arrival = json.loads(pems_path.read_text())
+            st.caption("Source dates: " + ", ".join(arrival.get("dates", [])) + ". This panel reports supplied file arrivals; it does not claim automatic latest-speed retrieval.")
+            st.json(arrival)
     p = live / "latest.json"
     if p.exists() and json.loads(p.read_text()):
         closures = pd.DataFrame(json.loads(p.read_text()))
@@ -329,7 +343,8 @@ with tabs[3]:
             - closures.get("seen_in_snapshot_epoch", closures.fetched_epoch).max()
         )
         st.caption(
-            f"Snapshot collected {age/60:.0f} minutes ago. Refresh results after the collector processes a new snapshot."
+            f"Snapshot collected {age/60:.0f} minutes ago. "
+            + ("Cloud context refreshes automatically while this page is open." if os.getenv("PEMS_BUCKET") else "Use Refresh results after collecting a new snapshot.")
         )
         if age > 900:
             st.warning("The saved closure snapshot is over 15 minutes old.")
@@ -475,3 +490,54 @@ with tabs[5]:
             st.info("No common cohort meets the coverage requirements in every year.")
     else:
         st.info("Run the full-history analysis and EDA to compare years.")
+
+with tabs[6]:
+    st.subheader("Five questions behind the investigation priorities")
+    st.caption("These results use the full historical analysis. Ranking sidebar filters do not change the query results.")
+    questions = {
+        "Where should investigation begin?": "01_recurring_hotspots",
+        "When did a sustained episode begin and end?": "02_episode_boundaries",
+        "Which hours deserve attention?": "03_congestion_timing",
+        "How did comparable locations change?": "04_matched_annual_trend",
+        "How sensitive are the priorities?": "05_priority_robustness",
+    }
+    question = st.selectbox("Analysis question", list(questions))
+    query_name = questions[question]
+    result_path = root / "queries" / (query_name + ".csv")
+    verification_path = root / "queries/verification.json"
+    if result_path.exists() and verification_path.exists():
+        query_report = json.loads(verification_path.read_text())
+        checked = next((x for x in query_report["queries"] if x["query"] == query_name + ".sql"), None)
+        if checked and checked["passed"]:
+            st.success("Result checked: " + checked["validation"])
+        result = pd.read_csv(result_path)
+        if query_name.startswith("01"):
+            shown = result[["priority", "station_id", "Name", "Fwy", "Dir", "eligible_days", "congested_days", "recurrence", "mean_episode_min"]].head(20).copy()
+            shown["recurrence"] = (shown.recurrence * 100).round(1)
+            shown["mean_episode_min"] = shown.mean_episode_min.round(1)
+            st.dataframe(shown.rename(columns={"priority":"Priority", "station_id":"Station", "Name":"Location", "Fwy":"Freeway", "Dir":"Direction", "eligible_days":"Eligible weekdays", "congested_days":"Affected weekdays", "recurrence":"Recurrence (%)", "mean_episode_min":"Minutes per eligible weekday"}), hide_index=True)
+        elif query_name.startswith("02"):
+            st.caption(f"Station {checked['parameters']['station_id']}, {checked['parameters']['day']}: consecutive usable intervals below the speed cutoff; gaps end an episode.")
+            st.dataframe(result.drop(columns=["station_version_id", "section_id"], errors="ignore").rename(columns={"station_id":"Station", "date":"Date", "start":"Start", "end_exclusive":"End (exclusive)", "duration_min":"Duration (minutes)", "flow_sum":"Recorded passages"}), hide_index=True)
+        elif query_name.startswith("03"):
+            st.caption("Each hour includes every eligible day, including days with no qualifying episode. The example is the highest-ranked historical location.")
+            st.bar_chart(result.set_index("hour")[["minutes_per_eligible_day"]].rename(columns={"minutes_per_eligible_day":"Episode minutes per eligible weekday"}))
+        elif query_name.startswith("04"):
+            st.caption("The same locations qualify in every year; each location receives equal weight. This does not estimate change for the entire county.")
+            result["year"] = result.year.astype(str)
+            st.line_chart(result.set_index("year")[["mean_episode_min"]].rename(columns={"mean_episode_min":"Minutes per eligible weekday"}))
+            shown = result.copy()
+            shown["change_from_first_year"] = (shown.change_from_first_year * 100).round(1)
+            st.dataframe(shown.rename(columns={"year":"Year", "sections":"Locations", "mean_episode_min":"Minutes per eligible weekday", "change_from_first_year":"Change from first year (%)", "eligible_section_days":"Eligible location-days", "mean_recurrence":"Mean recurrence"}), hide_index=True)
+        else:
+            overlaps = result.groupby("scenario").baseline_top10_retained.first()
+            st.bar_chart(overlaps.rename("Baseline top ten retained"))
+            st.caption("A missing scenario rank means the location did not qualify under that definition. Threshold sensitivity changes confidence in priorities.")
+            st.dataframe(result.drop(columns=["section_id"], errors="ignore"), hide_index=True)
+        sql_path = Path(__file__).parent / "sql/analysis" / (query_name + ".sql")
+        if sql_path.exists():
+            with st.expander("Query logic"):
+                st.code(sql_path.read_text(), language="sql")
+        st.download_button("Download result", result_path.read_bytes(), file_name=result_path.name, mime="text/csv")
+    else:
+        st.info("Checked analytical query results are not available for this analysis.")

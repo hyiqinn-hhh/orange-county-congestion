@@ -11,10 +11,10 @@ def sync(bucket_name, root, live):
     pointer=json.loads(bucket.blob("gold/current.json").download_as_text())
     if not pointer.get("verified"):raise ValueError("Gold pointer is not verified")
     marker=root/"cloud_run.json"
-    if not marker.exists() or json.loads(marker.read_text()).get("run")!=pointer["run"]:
+    if not marker.exists() or json.loads(marker.read_text())!=pointer:
         for blob in bucket.list_blobs(prefix=pointer["gold_prefix"]+"/"):
             rel=blob.name[len(pointer["gold_prefix"])+1:]
-            if not rel or rel.endswith("/") or rel.startswith("atlas_export/") or rel.startswith("queries/"):continue
+            if not rel or rel.endswith("/") or rel.startswith("atlas_export/"):continue
             if Path(rel).name in {"station_day.csv","episodes.csv"}:continue
             if Path(rel).suffix not in {".json",".csv",".parquet",".png"}:continue
             target=root/rel;target.parent.mkdir(parents=True,exist_ok=True)

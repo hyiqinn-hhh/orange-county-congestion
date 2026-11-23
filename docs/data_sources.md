@@ -4,7 +4,7 @@
 
 Official portal: https://pems.dot.ca.gov/ (authenticated Data Clearinghouse). Selection: District 12, Station 5-Minute, weekdays January 1, 2022 through December 31, 2025. Daily file pattern: `d12_text_station_5min_YYYY_MM_DD.txt.gz`. All 1,042 available weekday files were downloaded: 260 in 2022, 260 in 2023, 262 in 2024 and 260 in 2025. Expected calendar: 1,043 weekdays. November 28, 2025 is unavailable in the inspected archive; it stays in coverage denominators.
 
-The files contain 766,856,056 original source rows across station types, occupying 17,662,602,133 compressed bytes. Source audit and metadata join retain 314,168,311 matched mainline observations. `examples/final/manifest.json` records source identities and checksums; `run.json` records run statistics. Do not add row counts from older development examples to these totals.
+The files contain 766,856,056 original source rows across station types, occupying 17,662,602,133 compressed bytes. Source audit and metadata join retain 314,168,311 matched mainline observations. `examples/final/manifest.json` records source identities and checksums; `run.json` records run statistics.
 
 The source has 52 comma-separated columns: twelve station-level fields followed by five fields for each of eight lanes. The landing layer uses an explicit schema, preserves the station fields for mainline analysis, verifies the source date and district, and compares written/read-back counts. One February 1, 2023 file appends 158,193 off-date rows; these are retained in quarantine and excluded from the filename day. They are not silently counted twice. Dates and numbers are parsed explicitly; duplicate non-DST keys fail.
 
@@ -18,8 +18,18 @@ Official JSON: https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json
 
 Official documentation: https://cwwp2.dot.ca.gov/lane-closure.html
 
-The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. Five actual full snapshots were processed on November 18, 2026; actual poll intervals are saved. This source provides current corridor context only. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
+The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. A persistent cloud collector polls on a five-minute timer and Spark Structured Streaming consumes the arriving full snapshots. Collection status and the latest successful snapshot are published to Cloud Storage for the dashboard. The local example is a timestamped saved sample; the public dashboard uses cloud collection. This source provides current corridor context only. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
 
 ## Access and redistribution
 
 Raw authenticated PeMS downloads are omitted from the repository and submission archive. Reproduction requires the reader's own PeMS access. Small derived results, source checksums, configuration, SQL, code and checked reports are supplied. The saved closure sample is public source material with its collection timestamp. No account credentials are included.
+
+## Acquisition, layers and source rights
+
+PeMS is Caltrans's freeway Performance Measurement System. The analysis uses timestamp, station ID, district, freeway, direction, station type, segment length, sample count, percent observed, total flow, occupancy and average speed. The remaining lane-level fields are present in the source schema but do not drive this station-level congestion definition. Observed-lane coverage is essential because reported measurements can include imputed values.
+
+Source files were obtained through authenticated, serial browser downloads under the operator's PeMS access. The Clearinghouse restricts automated website retrieval; the project does not automate its login or scrape download links. It does not assert an unrestricted redistribution license for the authenticated raw archive. Readers must obtain their own access and comply with the source terms. Raw downloads remain outside the repository and submission ZIP.
+
+The complete audited bronze history is in private Cloud Storage. Source landing occurs before upload; the full silver/gold transformation runs on distributed cloud Spark. Every five minutes, the cloud intake also discovers newly supplied authorized files in `bronze/incoming/raw/`, preserves source-generation identities, audits the file and consumes new bronze via Spark Structured Streaming. An October 3, 2025 archived file demonstrates this intake; it is not described as a current PeMS feed. Unknown metadata, conflicting route/direction, duplicate keys, revised source objects and DST transition-day arrivals require explicit handling.
+
+The public closure feed is collected automatically from Caltrans's documented endpoint. It supplies current context rather than a historical explanatory join. Fetch time, source revision time and planned work windows remain separate. No separate NOAA, incident or demographic dataset is implied.

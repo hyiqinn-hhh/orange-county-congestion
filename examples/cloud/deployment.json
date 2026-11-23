@@ -1,0 +1,18 @@
+{
+  "project": "finalproject-515523",
+  "region": "us-central1",
+  "historical_job": "f3b2fee1660e4e60b5bfb0e7b8b33ac6",
+  "historical_job_state": "DONE",
+  "atlas_publication_job": "bd5caa3d7000471693b997ff403fb138",
+  "atlas_publication_job_state": "DONE",
+  "history_worker_count": 2,
+  "spark_executor_cores": 4,
+  "spark_executor_memory": "6g",
+  "dashboard_url": "https://pems-dashboard-xewxqxem4q-uc.a.run.app",
+  "dashboard_revision": "pems-dashboard-00004-4g2",
+  "dashboard_min_instances": 0,
+  "dashboard_max_instances": 1,
+  "streaming_schedule_seconds": 300,
+  "collection_shutdown_utc": "2026-12-12T06:30:00Z",
+  "historical_runtime_bundle_sha256": "6277de3d23490e951deb9c062e090977846bf921d83462d86767de8e21d9feb0"
+}

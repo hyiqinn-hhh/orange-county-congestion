@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "source_run": "e767e93aef3535156cb457b5",
+  "baseline_sections": 321,
+  "cloud_sections": 321,
+  "spark_master": "yarn",
+  "spark_application_id": "application_1795402693503_0001",
+  "executor_status": "Map(pems-history-m.us-central1-c.c.finalproject-515523.internal:38609 -> (3676726886,3676115122), pems-history-w-0.us-central1-c.c.finalproject-515523.internal:34611 -> (3676726886,3669615952), pems-history-w-1.us-central1-c.c.finalproject-515523.internal:39795 -> (3676726886,3671162846))",
+  "task_hosts": [
+    "pems-history-w-0",
+    "pems-history-w-1"
+  ],
+  "silver_uri": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+  "gold_uri": "gs://finalproject-515523-pems/gold/history-2022-2025-20261123",
+  "verification": "independent numeric-field DuckDB reconstruction; full baseline ranking and actual returned Atlas result comparison"
+}

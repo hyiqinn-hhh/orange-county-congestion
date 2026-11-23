@@ -1,59 +1,116 @@
-# PeMS cloud pipeline
+# Cloud pipeline
 
-The system screens monitored Orange County freeway locations for recurring congestion and adds separate current operational context. Historical analysis covers all available weekdays in 2022–2025. Current closure reports and new PeMS arrivals have their own timestamps and never explain past congestion by assumption.
+Caltrans District 12 and OCTA planners use the historical ranking to select monitored locations for further investigation. Operations staff can inspect current closure context separately. The system preserves observation quality and makes the denominator behind each priority visible.
 
-## Architecture
+## Working deployment
 
-```mermaid
-flowchart LR
-  P[Authenticated PeMS downloads] --> B[Bronze: audited source fields and metadata in Cloud Storage]
-  B --> S[Distributed Spark on Dataproc]
-  S --> SI[Silver: typed five-minute intervals with quality and section identity]
-  SI --> G[Gold: episodes, station-days, monthly profiles and rankings]
-  SI --> D[DuckDB independent reconstruction]
-  G --> D
-  D --> V[Verified gold publication]
-  V --> A[MongoDB Atlas section documents and checked MQL results]
-  V --> W[Cloud Run dashboard]
-  A --> W
-  C[Caltrans public closure feed] --> T[Five-minute cloud collection timer]
-  T --> SS[Spark Structured Streaming and durable checkpoint]
-  SS --> L[Current closure snapshot and collection status]
-  L --> W
-  N[Authorized new PeMS files in incoming raw prefix] --> I[Scheduled landing and source audit]
-  I --> PS[Spark Structured Streaming over new bronze files]
-  PS --> NG[Recent silver intervals and gold daily episodes]
-  NG --> W
-```
+The [public Cloud Run dashboard](https://pems-dashboard-1084079561709.us-central1.run.app) serves checked gold from private Cloud Storage. Spark, DuckDB and MongoDB Atlas each perform a distinct course-platform role. The README contains the architecture map.
 
-## Layers and access patterns
+| Component | Job and configuration |
+|---|---|
+| Cloud Storage | Private source audits, bronze Parquet, silver intervals, gold results and current publication pointer |
+| Dataproc Spark | Full 2022–2025 available weekday transformation; one `n2-standard-4` master and two `e2-standard-4` workers; two 4-core/6 GB executors |
+| DuckDB | Independent numeric-quality/episode reconstruction, eligibility checks, sensitivity and five SQL queries; driver-local, two threads |
+| MongoDB Atlas | Free cluster, bounded section/month documents, fresh MQL ranking verification, indexed lookup and text search |
+| Persistent collection VM | `e2-medium`; a five-minute timer retrieves closure JSON, discovers authorized PeMS arrivals and runs Spark Structured Streaming |
+| Cloud Run | Public Streamlit interface; 0 minimum / 1 maximum instance, 1 CPU and 1 GiB memory |
 
-| Layer | Grain | Responsibility | Cloud prefix |
-|---|---|---|---|
-| Bronze | Source file; station × five-minute timestamp | Preserve original station fields, checksums, source counts, metadata, and quarantined off-date rows | `bronze/pems`, `bronze/metadata`, `bronze/incoming` |
-| Silver | Station version × five-minute timestamp | Parse numeric fields, join dated metadata, establish physical sections, retain quality flags | `silver/<run>/traffic_5min`, `silver/incoming` |
-| Gold | Episode; section-day; section-month; analysis period | Apply eligibility, summarize recurrence/duration, support comparison and serving | `gold/<run>`, `gold/incoming` |
+Spark job `f3b2fee1660e4e60b5bfb0e7b8b33ac6` completed the full historical run. Application `application_1795402693503_0001` processed input partitions on both worker hosts. The Spark batch stage took 1,692.074 seconds. Fresh Atlas publication job `bd5caa3d7000471693b997ff403fb138` also completed, with zero discrepancies across 321 eligible sections.
 
-Parquet supports column selection and date-partition scans. Spark performs the full interval transformation on two worker computers. DuckDB reconstructs quality and episodes independently using a bounded-memory disk scan on the driver. Atlas stores bounded monthly section documents and supports aggregation, indexed retrieval and text search. The dashboard serves only a verified gold run. An object at `gold/current.json` points to a run after all checks pass.
+## Layers and publication
 
-Historical bronze files were landed from authenticated serial browser downloads and retain all source-file audits. Their 2022–2025 cloud transformation reads the complete available weekday history. Raw gzip files remain with the source archive/operator; bronze landing is explicitly identified as a pre-cloud ingestion step.
+| Layer | Grain and responsibility | Cloud prefix |
+|---|---|---|
+| **Bronze** | Original station fields, source-file checksums/counts, dated metadata and off-date quarantine | `bronze/pems`, `bronze/metadata`, `bronze/incoming` |
+| **Silver** | Typed five-minute intervals, physical section identity, effective metadata and quality flags | `silver/<run>/traffic_5min`, `silver/incoming` |
+| **Gold** | Episodes, calendar days, monthly profiles, rankings, query results, EDA and model reports | `gold/<run>`, `gold/incoming` |
+
+Parquet fits column selection and partition scans. Atlas documents fit bounded section profiles and aggregation queries. SQLite is the transactional streaming sink, and is not counted as a fourth class platform.
+
+The historical bronze was landed from authenticated serial browser downloads and uploaded with all file audits. Raw gzip files remain outside the repository and cloud historical storage. The complete available weekday **silver/gold transformation runs in the cloud**; source landing is explicitly a pre-cloud step. The dataset is 17.66 GB compressed, so distributed execution alone is not evidence that it cannot fit on one computer. Actual scheduled Spark streaming supplies the course's alternative scale criterion.
+
+`cloud/history_job.py` runs Spark, independent verification, EDA, sensitivity, all five analytical queries, Atlas export and the chronological model checks. For this fixed 2022–2025 analysis it also compares all eligible rankings against the committed verified reference. `cloud/publish_atlas.py` then loads the cloud-derived documents, executes actual MQL, validates all returned values and publishes the fresh snapshot. The final `gold/current.json` has both `verified=true` and `atlas_live_verified=true`. Cloud Run reads this private pointer and downloads bounded serving tables. It refreshes cloud context every minute while the app is open, with a thirty-second cache; failures retain the last available results and show a warning.
 
 ## Reproduce the historical cloud run
 
-Set `GCP_PROJECT`, `PEMS_BUCKET`, and a unique `PEMS_RUN`. Use the active non-upgraded free-trial billing account. Create a private bucket and the dedicated runtime identity, grant Dataproc worker access and bucket object access, then upload `cloud/initialize.sh`, `cloud/history_job.py`, a project ZIP, bronze audits/traffic and dated metadata. `cloud/create_cluster.sh` provisions one master and two workers; `cloud/submit_history.sh` submits the driver.
+Prerequisites: authenticated Google Cloud CLI; a non-upgraded trial project with Dataproc, Compute, Storage, Cloud Build, Artifact Registry, Cloud Run and Secret Manager enabled; the audited bronze and three metadata files; sufficient regional quota; and an Atlas free cluster. The runtime identity is `pems-runtime@<project>.iam.gserviceaccount.com`, with Dataproc worker permission, object access to the dedicated bucket and secret access only to the Atlas URI. The builder identity needs access only to its source bucket, image repository and build logs. See [data sources](data_sources.md) for acquisition and rights.
 
-The cluster has an automatic two-hour maximum lifetime and twenty-minute idle deletion. Run logs include the Spark application ID, executor status and hosts that processed input partitions. Independent checks reconstruct interval quality and episodes, compare all qualified locations, run five analytical queries, and compare the returned Atlas query snapshot against the same source-run identity. The existing Atlas snapshot is a checked server-returned result, not a claim of a fresh database request on every run or page view.
+Run from the repository root. Set the following for your own authorized project:
 
-## Scheduled collection and streaming
+```bash
+export GCP_PROJECT=finalproject-515523
+export GCP_ACCOUNT="$(gcloud auth list --filter=status:ACTIVE --format='value(account)')"
+export PEMS_BUCKET=finalproject-515523-pems
+export REGION=us-central1
+export CLUSTER=pems-history
+export PEMS_RUN=history-2022-2025-your-unique-run
+export ATLAS_SECRET="projects/$GCP_PROJECT/secrets/pems-atlas-uri/versions/latest"
+```
 
-`cloud/vm_startup.sh` configures a persistent small cloud VM. A systemd timer runs `cloud/live_tick.py` every five minutes. The public Caltrans District 12 closure feed is retrieved, normalized and consumed by Spark Structured Streaming. The persistent checkpoint and transactional SQLite sink survive process restarts. The current snapshot and status are published to the private bucket; the Cloud Run application refreshes them with a thirty-second cache.
+Land and upload the full source archive before creating the temporary compute cluster:
 
-Latest PeMS retrieval requires a supported acquisition method. The Clearinghouse page restricts automated website retrieval; this project does not automate its login or scrape its download links. An operator can place an authorized new daily gzip into `bronze/incoming/raw/`. The same timer discovers it, lands/audits it and processes the new Parquet file through Spark Structured Streaming. This is scheduled processing of newly supplied PeMS data, not an implemented automatic PeMS download or a five-minute speed feed. No-arrival periods are reported explicitly.
+```bash
+oc-congestion land --raw-dir data/raw --output artifacts/bronze
+gcloud storage rsync --recursive artifacts/bronze "gs://$PEMS_BUCKET/bronze/pems"
+gcloud storage rsync --recursive data/metadata "gs://$PEMS_BUCKET/bronze/metadata"
+python cloud/package.py --output artifacts/cloud
+BUNDLE_SHA=$(python -c 'import json; print(json.load(open("artifacts/cloud/bundle.json"))["sha256"])')
+export PEMS_BUNDLE="gs://$PEMS_BUCKET/code/$BUNDLE_SHA/project.zip"
+gcloud storage cp artifacts/cloud/project.zip "$PEMS_BUNDLE"
+gcloud storage cp cloud/initialize.sh cloud/history_job.py cloud/publish_atlas.py "gs://$PEMS_BUCKET/code/"
+bash cloud/create_cluster.sh
+```
 
-On the streaming VM, source metadata freshness is reported. Unknown station IDs and route/direction conflicts are excluded; transition-day timestamps require review. The recent daily output does not claim full-period historical eligibility. The VM is configured to stop after the December 11 deadline, at December 12 00:30 Central. Stopped disks and stored objects still consume trial credit.
+Allow only the new master computer's external IP in Atlas. Store a URI for a database user restricted to `oc_congestion` in the named secret; never put the URI in a command committed to Git or in a recording. Stop the small collection VM during the history run if the project's total CPU quota requires it. Then:
 
-## Operational checks
+```bash
+bash cloud/run_pipeline.sh
+```
 
-Use `gcloud dataproc jobs describe` for the historical job, `cloud_verification.json` for checked publication, and `live/status.json` for scheduled processing. Inspect `systemctl status pems-poll.timer` and `journalctl -u pems-poll.service` on the streaming VM. A failed closure poll preserves the last successful snapshot and records failure status. The UI displays stale snapshot age.
+This command runs the historical job, publishes and checks Atlas, stops the large cluster, starts the collection VM and enables automatic Cloud Run scaling. Each synchronous job must succeed before the next stage. A unique run prefix avoids replacing an existing analytical run. The reference checks deliberately target the documented 2022–2025 dataset; a different analysis period requires a separately validated reference.
 
-The billing account must remain a free trial: never select Upgrade. Trial credits and expiration, rather than a budget notification, provide the no-paid-billing boundary. Trial status must be rechecked before future deployment work. The full historical cluster is temporary; serving uses at most one Cloud Run instance with zero minimum instances.
+The tested historical runtime bundle is `code/6277de3d23490e951deb9c062e090977846bf921d83462d86767de8e21d9feb0/project.zip` in the project bucket. Its immutable identity distinguishes execution evidence from subsequent documentation or serving-interface edits.
+
+## Deploy collection and serving from the repository
+
+`cloud/vm_startup.sh` installs the bundled project, Java and Python dependencies, copies metadata and configures `pems-poll.timer`. Set instance metadata `pems-bucket` and `pems-bundle` to the private bucket and immutable bundle URI; attach the runtime identity with Cloud Storage access. For the existing VM:
+
+```bash
+gcloud compute instances add-metadata pems-live --zone=us-central1-a \
+  --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" \
+  --metadata="pems-bucket=$PEMS_BUCKET,pems-bundle=$PEMS_BUNDLE" \
+  --metadata-from-file=startup-script=cloud/vm_startup.sh
+```
+
+The startup script applies at boot. Preserve `/var/lib/pems`: it contains raw intake, streaming checkpoints, source generations and the transactional sink. A restart must use the same checkpoint and sink together.
+
+Build and deploy the serving interface with the dedicated builder/runtime identities:
+
+```bash
+IMAGE="us-central1-docker.pkg.dev/$GCP_PROJECT/pems/dashboard:cloud"
+gcloud builds submit --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" \
+  --config=cloud/cloudbuild.yaml --substitutions="_IMAGE=$IMAGE" \
+  --service-account="projects/$GCP_PROJECT/serviceAccounts/pems-builder@$GCP_PROJECT.iam.gserviceaccount.com" \
+  --gcs-source-staging-dir="gs://$GCP_PROJECT-pems-builds/source"
+gcloud run deploy pems-dashboard --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" \
+  --region="$REGION" --image="$IMAGE" \
+  --service-account="pems-runtime@$GCP_PROJECT.iam.gserviceaccount.com" \
+  --set-env-vars="PEMS_BUCKET=$PEMS_BUCKET" --min=0 --max=1 \
+  --cpu=1 --memory=1Gi --concurrency=20 --allow-unauthenticated
+```
+
+Public access applies to the dashboard; source storage, secret and database credentials remain private.
+
+## Scheduled sources and failure handling
+
+The public Caltrans closure endpoint is retrieved every five minutes, normalized and consumed by Spark Structured Streaming. Source revisions are retained separately from full-snapshot membership, so removed closures disappear from the current view. HTTP failures retain the last good snapshot and record failure status. The UI shows collection age and warns after fifteen minutes.
+
+The Clearinghouse restricts automated website retrieval. An operator can place an authorized daily gzip in `bronze/incoming/raw/`. The timer discovers new objects, audits/lands them and consumes their bronze Parquet through a second Spark stream. This is scheduled processing of supplied PeMS files; it is not automatic latest-speed retrieval. The October 3, 2025 file demonstrates the arrival path with an explicitly historical source date. No-arrival periods are reported.
+
+Unknown metadata and route/direction conflicts are excluded, metadata age is shown, and duplicate keys or DST transition-day arrivals require review. A changed generation of an already landed source fails for review rather than silently replacing it. Recent daily outputs do not claim full-period historical eligibility.
+
+## Operations and trial boundary
+
+Inspect `gold/current.json`, the job states, `cloud_verification.json` and `live/status.json`. On the collection computer, use `systemctl status pems-poll.timer` and `journalctl -u pems-poll.service`. The scheduled stop is December 12, 2026 at 00:30 Central, shortly after the submission deadline.
+
+The large cluster has a two-hour maximum lifetime and twenty-minute idle deletion and is stopped after publication. Cloud Run has zero minimum instances and one maximum instance. Stored objects and stopped disks still consume trial credit. The billing account must remain **Free trial**: never select Upgrade. Budget alerts are not a spending cap. Check trial state and remaining credit before future cloud operations; do not convert this project to paid billing.

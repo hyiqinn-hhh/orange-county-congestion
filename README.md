@@ -1,56 +1,73 @@
 # Recurring freeway congestion in Orange County
 
-Which monitored mainline locations experience congestion repeatedly, rather than on one unusually bad day? This project gives Caltrans District 12 planners and operations staff a quality-qualified shortlist for further investigation. It separates recurrence, duration and recorded traffic passages. It does not identify incident causes or estimate investment benefits.
+**Where should Caltrans District 12 and OCTA planners investigate recurring freeway congestion first?** A single bad day can distort priorities, and an unreliable detector can make a busy location look uncongested. This system ranks monitored mainline sections by how often sustained congestion occurs on adequately observed weekdays, then shows its duration, timing and sensitivity to the measurement rules. Operations staff can inspect current lane-closure reports separately.
 
-The final run covers **all 1,042 available weekdays in 2022–2025**. The expected calendar has 1,043 weekdays; November 28, 2025 is absent from the source archive and remains in coverage denominators. The source archive contains 766,856,056 rows in 17.66 GB of compressed files. The historical metadata join retains 314,168,311 mainline records. Full-run outputs are in [`examples/final`](examples/final); earlier pilot and single-year folders are historical development evidence.
+**[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Five analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
-## Findings
+## Data and scale
 
-* Imperial1, SR-91 westbound: qualifying episodes on **845 / 877 eligible weekdays (96.4%)**, averaging **220.8 episode minutes** and **4.63 episodes** per eligible weekday.
-* Tustin Ranch, I-5 northbound: 829 / 865 days (95.8%). Main 1, I-5 southbound: 894 / 933 (95.8%). Adjacent detectors can reflect the same queue.
-* Aliso 3 on SR-73 southbound provides a descriptive contrast: one 75-minute affected day among 847 eligible weekdays. This example was selected after exploration, not used as a confirmatory test.
-* Within a fixed cohort of **127 locations qualified in every year**, mean episode minutes increase from **13.01 in 2022 to 18.93 in 2025 (45.5%)**. Locations receive equal weight. This is a descriptive cohort trend, not an estimate for the whole county.
-* Coverage matters: **34.1%** of retained records report zero observed lane points. Only **321 locations** pass full-period eligibility; 263 have any qualifying episode. A 30 mph cutoff retains only five of the baseline top ten.
+The historical analysis uses **all 1,042 available weekdays in 2022–2025** from Caltrans PeMS District 12: **766,856,056 source rows and 17.66 GB of compressed downloads**. There are 1,043 expected weekdays; the unavailable November 28, 2025 stays in coverage denominators. Three dated station metadata snapshots identify freeway, direction, location and physical section. The join retains **314,168,311 mainline observations**.
 
-## Cloud pipeline
+The complete available weekday history was transformed in Google Cloud with Spark on **two separate Dataproc worker computers**, producing 305,613 episodes and 1,093,788 section-calendar days. The Spark stage took **1,692.1 seconds (28.2 minutes)**. Both worker hostnames and the application ID are recorded in [`run.json`](examples/final/run.json). This is a measured distributed run; 17.66 GB compressed alone does not establish that the data cannot fit on a laptop.
 
-The pipeline uses explicit bronze, silver and gold layers. Distributed historical processing, scheduled collection, deployment commands and operational checks are documented in [cloud pipeline](docs/cloud_pipeline.md). Five runnable analytical queries and their validation are in [analytical queries](sql/analysis/README.md). Cloud execution evidence is kept in `examples/cloud`; job status must be checked before describing a run as complete.
+A second branch **polls the public Caltrans closure feed every five minutes and processes arriving snapshots with Spark Structured Streaming**. A durable streaming checkpoint and transactional sink support restarts. This actual streaming branch also meets the course's big-data alternative. Newly supplied, authorized PeMS daily files are discovered on the same schedule and processed through a separate Spark stream. Website retrieval of the latest PeMS files is not automated.
 
-## Architecture and class tools
+## Findings and decisions
+
+| Finding | Decision supported |
+|---|---|
+| Imperial1, SR-91 westbound has episodes on **845 / 877 eligible weekdays (96.4%)**, averaging **220.8 episode minutes** per eligible weekday | Put this monitored location on the recurring-congestion investigation shortlist; examine the hourly pattern and adjacent detectors before treating it as an independent bottleneck |
+| Tustin Ranch, I-5 northbound: **829 / 865 (95.8%)**; Main 1, I-5 southbound: **894 / 933 (95.8%)** | Compare recurrence with duration rather than choosing a location from a single metric |
+| The same **127 locations** qualify in every year; their equal-weight mean rises from **13.01 to 18.93 minutes (45.5%)** | Investigate persistence and change within this observed cohort; the result does not estimate countywide change |
+| **34.1%** of matched records report zero observed lane points; only **321 sections** qualify for the period ranking | Treat excluded sections as uncertain and prioritize detector-quality review rather than calling them uncongested |
+| A 30 mph cutoff retains **five** baseline top-ten locations; 40 mph retains **nine** | Review priorities across plausible definitions before choosing locations for a field study |
+
+These results support screening and further investigation. They do not establish causes, unique traveler counts or the benefits of a road investment. Current closures cannot explain historical 2022–2025 congestion.
+
+## Architecture and layers
 
 ```mermaid
 flowchart LR
- P[PeMS authenticated daily files] --> B[DuckDB landing, source checks and Parquet]
- M[Dated station metadata] --> S[Spark joins, quality flags and episode windows]
- B --> S
- S --> G[Intervals, episodes, daily and monthly Parquet]
- G --> D[Independent DuckDB SQL, EDA and sensitivity]
- G --> A[MongoDB Atlas monthly profiles and summaries]
- A --> Q[MQL aggregation, indexed lookup and Atlas Search]
- Q --> V[Verified returned query snapshot]
- G --> I[Isolation Forest with earlier training dates]
- V --> U[Streamlit application]
- G --> U
- I --> U
- L[Public Caltrans closure feed] --> F[Atomic snapshot inbox]
- F --> T[Spark Structured Streaming with checkpoint]
- T --> K[Transactional SQLite revisions and current membership]
+ P[Authenticated PeMS files and dated metadata] --> B[Bronze: audited Parquet and source manifests in Cloud Storage]
+ B --> S[Spark on Dataproc: two worker computers]
+ S --> SI[Silver: typed five-minute intervals, section identity, quality flags]
+ SI --> G[Gold: episodes, daily and monthly measures, rankings]
+ SI --> D[DuckDB independent reconstruction and five SQL queries]
+ G --> D
+ D --> V[Checked historical publication]
+ V --> A[MongoDB Atlas: section documents and fresh MQL verification]
+ A --> C[Verified gold pointer in Cloud Storage]
+ C --> U[Public Cloud Run dashboard]
+ G --> M[Chronological anomaly model and checked outputs]
+ M --> U
+ L[Public Caltrans closure feed] --> T[Scheduled cloud collector]
+ T --> SS[Spark Structured Streaming]
+ SS --> K[Durable sink and current snapshot]
  K --> U
+ N[Authorized new PeMS file arrivals] --> T
 ```
 
-**Spark, DuckDB and MongoDB Atlas** are the three class tools. The committed historical baseline ran locally with two worker threads in about 26 minutes. The cloud execution uses a Dataproc master and two separate worker computers; its completion and runtime are recorded in cloud evidence. DuckDB independently reconstructs episodes from numeric fields. Atlas stores bounded monthly documents, recomputes the ranking using MQL, supports indexed location retrieval and has a verified Search index. Search is not counted as a fourth tool. SQLite is a transactional demonstration sink, and Streamlit is the interface.
+| Layer | What it does | Data grain |
+|---|---|---|
+| **Bronze** | Preserves source fields, file counts/checksums, dated metadata and off-date quarantine | Source file and original station-time records |
+| **Silver** | Parses numeric fields, joins effective metadata, establishes physical sections and retains quality flags | Station version × five-minute timestamp |
+| **Gold** | Builds qualified episodes, calendar days, monthly section profiles, rankings, EDA and model outputs | Episode, section-day, section-month and analysis period |
 
-The app uses **actual returned Atlas query results saved as a verified snapshot**, with source-run, period, rule, cohort and value checks. It does not require credentials to demonstrate the results, and does not issue a live database query on every page load. Sidebar name filtering is local. The separate Atlas Search command demonstrates the server-side name search.
+**Spark, DuckDB and MongoDB Atlas are the three class platforms.** Spark distributes interval processing and consumes streams. Parquet in Cloud Storage supports partition scans. DuckDB independently checks numeric fields and derived measures on the driver. Atlas serves bounded monthly documents, aggregates rankings using MQL and supports indexed lookup and text search. Streamlit on Cloud Run presents verified outputs; it uses the checked Atlas query result published by the pipeline rather than querying the database on every page load. Each historical cloud run loads and queries Atlas using a database-scoped user and Secret Manager.
 
 ## Measurement rules
 
-A usable five-minute interval has at least 80% observed lane points, a finite speed from 0 through 100 mph and finite nonnegative flow. A qualifying episode consists of at least three consecutive usable intervals **strictly below 35 mph**. A faster or unusable record, a missing interval or midnight ends an episode. A day needs at least 260 of 288 expected intervals; a location needs eligible days on at least 80% of all expected weekdays in the requested period. Unknown days are not counted as congestion-free.
+A usable interval has at least 80% observed lane points, finite speed from 0 through 100 mph and finite nonnegative flow. A qualifying episode has at least three consecutive usable five-minute intervals **strictly below 35 mph**. Faster/unusable observations, missing intervals and midnight break episodes. A day needs at least **260 of 288** usable intervals. A section needs eligible days on at least **80% of all expected weekdays** in the requested period.
 
-Recurrence is affected eligible weekdays / eligible weekdays. Mean minutes, episode frequency and passages include zero-episode eligible days. Passages are detector flow during qualifying episodes, not unique travelers. Physical section IDs separate relocations while combining unchanged locations across metadata snapshots. See [data model](docs/data_model.md), [sources](docs/data_sources.md) and [validation](docs/validation.md).
+Recurrence is affected eligible days / eligible days. Mean minutes, frequency and passages include zero-episode eligible days. Unknown days are not counted as congestion-free. Passages are recorded detector flow, not unique travelers. Physical section identities separate relocations while combining unchanged locations across metadata snapshots. See the [data model](docs/data_model.md).
 
-## Run the complete saved demonstration
+## Five checked analytical queries
 
-Use Python 3.11 or 3.12. These steps need no PeMS login or MongoDB credentials. Run from this repository:
+[`sql/analysis`](sql/analysis) contains runnable SQL for investigation priorities, episode boundaries, hourly timing, a fixed annual cohort and ranking robustness. Each query has a saved result, execution plan, SQL hash, parameters, timing and an independent check in [`examples/final/queries`](examples/final/queries). All five checks pass. The dashboard's **Analysis queries** tab shows the results and SQL for the recording.
+
+## Run the saved demonstration
+
+Use Python 3.11 or 3.12. No PeMS login, cloud credentials or MongoDB credentials are needed for these saved derived results:
 
 ```bash
 python -m venv .venv
@@ -63,18 +80,13 @@ export OC_LIVE=examples/live
 streamlit run app.py --global.developmentMode false
 ```
 
-Open the local address printed by Streamlit. Rankings, daily detail, annual comparisons, model review and quality reports use the complete saved derived results. The closure view displays a timestamped **saved** November 18, 2026 snapshot. Its age advances; it is not described as a continuously running deployment. All 1,093,788 derived calendar station-days are included. Raw text and five-minute Parquet are excluded to keep the repository manageable.
+The local demo includes all derived historical calendar days and a timestamped saved closure sample. Its age is shown. Use the public dashboard for scheduled cloud collection. Raw text and the large silver interval archive are omitted from the repository.
 
-## Rebuild from source
+## Rebuild and run in the cloud
 
-Java 17 or 21 is required for Spark. If using the pinned `jdk4py` dependency:
+Follow [cloud deployment](docs/cloud_pipeline.md) for the immutable source bundle, private storage, distributed history job, direct Atlas publication, scheduled collection and public dashboard. Source access, resource prerequisites and the distinction between pre-cloud landing and cloud transformation are explicit.
 
-```bash
-export JAVA_HOME="$(python -c 'import jdk4py; print(jdk4py.JAVA_HOME)')"
-export PYSPARK_PYTHON="$(which python)"
-```
-
-Sign into the [PeMS Data Clearinghouse](https://pems.dot.ca.gov/), choose District 12, Station 5-Minute and weekdays in 2022–2025, and download files serially. Put compressed files in `data/raw` and the dated station metadata in `data/metadata`. See the saved manifest for exact filenames and checksums. Keep working data on local disk outside folders that may offload files to cloud storage. A full rebuild needs substantial extra disk beyond the 17.66 GB compressed inputs; allow at least 50 GB free.
+For a local source rebuild, configure Java 17 or 21 and acquire the exact files listed in the source manifest using your own [PeMS access](https://pems.dot.ca.gov/). Allow at least 50 GB of working disk beyond the compressed archive:
 
 ```bash
 oc-congestion land --raw-dir data/raw --output artifacts/bronze
@@ -84,39 +96,16 @@ oc-congestion verify --output artifacts/final
 python scripts/check_derived_measures.py --output artifacts/final
 oc-congestion eda --output artifacts/final
 oc-congestion sensitivity --output artifacts/final
+oc-congestion queries --output artifacts/final
 oc-congestion model --output artifacts/final
 oc-congestion check-model --output artifacts/final
 oc-congestion atlas-export --output artifacts/final
 ```
 
-Each batch run requires an empty output directory. The landing step preserves source audits, checksums and off-date quarantine. Do not remove raw files before validating their audits. The independent interval verification requires the full typed interval outputs, so it cannot be rerun from the small saved demonstration alone.
+Batch requires an empty output directory. Supply `MONGODB_URI` privately to `oc-congestion atlas-load --output artifacts/final`; never commit it. Source-level verification and query 2 require silver intervals, which the saved demo excludes.
 
-For your own Atlas free cluster, supply `MONGODB_URI` through the environment, then run:
+## AI and correctness
 
-```bash
-oc-congestion atlas-load --output artifacts/final
-oc-congestion atlas-search --output artifacts/final --query Imperial
-```
+Isolation Forest trains on **606,965 earlier eligible station-days** and scores **581** held-out rows on December 31, 2025; **46** are review flags. Independent SQL matches model features and training-only baselines. The outputs are checked review aids, without incident labels or accuracy claims. Three MCP-assisted descriptive summaries have 24 checked numeric claims.
 
-Never commit that URI. Loading and query verification are implemented in `src/oc_congestion/atlas.py`; the final project was also loaded and inspected through MongoDB MCP. [`sql`](sql) and the exported `recurrence_pipeline.json` show the actual query logic. The example snapshot records the verified final source run; a new run creates its own identity.
-
-## Actual streaming demonstration
-
-The real public closure feed was consumed in five microbatches, including files arriving during a continuous Spark consumer. The collector enforces a minimum 300-second interval; actual saved poll times are in `live_verification.json`. Gaps can exceed five minutes. The latest snapshot contained 1,029 records; the sink retained 5,171 source revisions. Restarting the same checkpoint added zero duplicate rows and preserved counts.
-
-To collect fresh data, run these in separate terminals (Java and Spark Python configured as above):
-
-```bash
-oc-congestion collect --root artifacts/live --polls 5 --interval 300
-oc-congestion stream --root artifacts/live --continuous
-```
-
-Use `OC_LIVE=artifacts/live` for the dashboard. Without `--continuous`, the stream consumes available files and stops. Restart with the same checkpoint and sink. Do not pair an old sink with a new checkpoint. Source revisions and current full-snapshot membership are distinct, so removed closures disappear from the current view. HTTP failures preserve the last good snapshot. This implements **live closure context**, not the professor's optional live PeMS speed alert. Current 2026 closures cannot explain historical 2022–2025 congestion.
-
-## AI and validation
-
-Isolation Forest trains on 606,965 earlier eligible station-days, then scores 581 rows on December 31, 2025; 46 are review flags. SQL independently matches every model input and training-only baseline. There are no incident labels, accuracy claims or calibrated risk probabilities. Three MCP-assisted descriptive summaries contain 24 checked numeric claims. Codex assisted implementation, analysis and writing; the walkthrough openly uses synthetic narration and real captured application views.
-
-Independent SQL matches all 305,613 episodes, 1,093,788 calendar station-days and all 321 eligible locations. Actual server-side MQL results also match all 321 locations. An indexed Atlas point lookup examined one key and one document. Thirty-two focused tests pass. Detailed evidence, limitations and the rubric map are in [validation](docs/validation.md) and [submission guide](docs/submission_guide.md).
-
-The repository remains private. The student will arrange instructor access. No credentials or paid services are required to run the saved demonstration.
+DuckDB independently matches **305,613 episodes, 1,093,788 calendar days and all 321 eligible sections** with zero mismatches. A fresh server-side Atlas aggregation also matches all 321. Thirty-two focused tests pass. [Validation](docs/validation.md) explains evidence and limitations; [the demonstration guide](docs/submission_guide.md) connects the business question to the visual findings and repository walkthrough.

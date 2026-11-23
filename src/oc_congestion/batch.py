@@ -172,6 +172,10 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None,
         # Reject ambiguity conservatively rather than guessing fold=0/1.
         if dst:
             traffic = traffic.filter(~F.col("date").cast("string").isin(dst))
+        if bronze_data_uri:
+            from pyspark import StorageLevel
+            traffic = traffic.persist(StorageLevel.DISK_ONLY)
+        print("STAGE source_key_validation", flush=True)
         if (
             traffic.groupBy("station_id", "timestamp_local")
             .count()
@@ -180,6 +184,7 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None,
             .count()
         ):
             raise ValueError("Duplicate station/time key outside DST exclusions")
+        print("STAGE dated_metadata_join", flush=True)
         meta = metadata_versions(metadata_dir)
         cols = [
             "station_id",
@@ -255,12 +260,14 @@ def run(raw_dir, metadata_dir, output, config, bronze_dir=None,
         traffic = traffic.withColumn(
             "usable", F.coalesce(valid, F.lit(False))
         ).withColumn("rule_id", F.lit(rules.rule_id))
+        print("STAGE silver_write", flush=True)
         traffic.write.mode("error").partitionBy("date").parquet(
             traffic_output or str(out / "traffic_5min")
         )
         # Reuse the durable columnar stage rather than caching the full history
         # or repeatedly evaluating the source join for every downstream action.
         traffic = spark.read.parquet(traffic_output or str(out / "traffic_5min"))
+        print("STAGE gold_episodes", flush=True)
         e = episodes(traffic, rules).cache()
         ds = (
             spark.createDataFrame(

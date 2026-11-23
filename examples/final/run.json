@@ -1,4 +1,8 @@
 {
+  "task_hosts": [
+    "pems-history-w-0",
+    "pems-history-w-1"
+  ],
   "source_rows": 766856056,
   "mainline_rows": 314168311,
   "metadata_unmatched_rows": 35,
@@ -14,6 +18,14 @@
   "episodes": 305613,
   "rule_id": "cde387f4b2b1e8c6",
   "spark_version": "3.5.3",
-  "spark_master": "local[2]",
-  "runtime_seconds": 1561.519
+  "spark_master": "yarn",
+  "spark_application_id": "application_1795402693503_0001",
+  "executor_status": "Map(pems-history-m.us-central1-c.c.finalproject-515523.internal:38609 -> (3676726886,3676115122), pems-history-w-0.us-central1-c.c.finalproject-515523.internal:34611 -> (3676726886,3669615952), pems-history-w-1.us-central1-c.c.finalproject-515523.internal:39795 -> (3676726886,3671162846))",
+  "traffic_uri": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+  "layers": {
+    "bronze": "gs://finalproject-515523-pems/bronze/pems/traffic",
+    "silver": "gs://finalproject-515523-pems/silver/history-2022-2025-20261123/traffic_5min",
+    "gold": "/tmp/pems-history-1q1pcsio/gold"
+  },
+  "runtime_seconds": 1692.074
 }

@@ -1,8 +1,0 @@
-{
-  "source": "https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json",
-  "fetched_utc": "2026-11-22T23:30:04.566235+00:00",
-  "rows": 440,
-  "quarantined": 0,
-  "fresh_rows": 440,
-  "sha256": "f3c8594ebb77699b6583556b50381c3c0af0e4874c3ddfa966e4ee8708315081"
-}

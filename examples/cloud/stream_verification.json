@@ -1,0 +1,34 @@
+{
+  "checked_at_epoch": 1795405961.839029,
+  "environment": "Google Cloud persistent collection VM",
+  "operation": "restart both Spark streams with the same durable checkpoints and no new arrivals",
+  "before": {
+    "batches": 5,
+    "revisions": 1756,
+    "snapshot_polls": 5,
+    "snapshot_members": 2196,
+    "current_records": 438,
+    "pems_gold_sha256": {
+      "batch-00000000/episodes.parquet": "bdc7bea74feaf7bf34a972d74d02bf1ee7f9dd381da89eb3bded757d59c66490",
+      "batch-00000000/run.json": "399c2f2632702b6508dcc3127385a6109e2ad91fa3b91e468bc549b6279b8af0",
+      "batch-00000000/station_day.parquet": "d325670e3c66e3823c8d9d8333a2276cef27cd2f31b73944bb42acca6978f7ef"
+    }
+  },
+  "after": {
+    "batches": 5,
+    "revisions": 1756,
+    "snapshot_polls": 5,
+    "snapshot_members": 2196,
+    "current_records": 438,
+    "pems_gold_sha256": {
+      "batch-00000000/episodes.parquet": "bdc7bea74feaf7bf34a972d74d02bf1ee7f9dd381da89eb3bded757d59c66490",
+      "batch-00000000/run.json": "399c2f2632702b6508dcc3127385a6109e2ad91fa3b91e468bc549b6279b8af0",
+      "batch-00000000/station_day.parquet": "d325670e3c66e3823c8d9d8333a2276cef27cd2f31b73944bb42acca6978f7ef"
+    }
+  },
+  "passed": true,
+  "peMS_source_dates": [
+    "2025-10-03"
+  ],
+  "peMS_demonstration": "archived-file intake; not automatic latest-speed acquisition"
+}

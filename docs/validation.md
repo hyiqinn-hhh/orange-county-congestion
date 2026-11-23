@@ -1,40 +1,48 @@
-# Final validation evidence
+# Validation evidence
 
-All results below refer to the complete 2022–2025 run in `examples/final`, rule `cde387f4b2b1e8c6`, Atlas run `e767e93aef3535156cb457b5`. Earlier pilot and annual examples are not final results.
+Results refer to the complete available 2022–2025 weekday history in `examples/final`, rule `cde387f4b2b1e8c6`, source identity `e767e93aef3535156cb457b5`.
 
-| Check | Full-run evidence |
+| Check | Evidence |
 |---|---|
-| Source landing | 1,042 available weekdays; checksums, read-back counts and off-date quarantine |
-| Expected calendar | 1,043 weekdays; missing November 28, 2025 retained |
-| Typed observations | 314,168,311 matched mainline records; 179,494,835 usable |
-| Independent DuckDB reconstruction | 305,613 episodes and 1,093,788 station-days; zero interval-quality, eligibility, episode or period mismatches |
-| Additional derived metrics | Daily count, duration, longest episode, passages and section means: zero mismatches |
-| Actual Atlas MQL | 321 returned eligible locations; zero differences in eligible days, affected days, recurrence and mean duration |
-| Atlas point query | IXSCAN; one key and one document examined; one result |
-| Atlas Search | Actual fuzzy Imperial query returns five route/direction-disambiguated locations |
-| Model inputs | All 581 held-out rows and earlier baselines match independent SQL; maximum error zero |
-| MCP explanations | Three locations, 24 numeric claims; zero unverified number tokens; maximum source error below 1e-8 |
-| Streaming restart | Five processed snapshots; 5,171 revisions; 1,029 current records; zero duplicate additions after checkpoint restart |
-| Focused tests | 32 pass, including metadata relocation, missing dates, monthly alignment, query cohort guards and streaming failure/retry/removal cases |
+| Source landing | 1,042 weekday files; checksums, read-back counts and off-date quarantine |
+| Calendar | 1,043 expected weekdays; missing November 28, 2025 retained in denominators |
+| Numeric quality | 314,168,311 matched mainline records; 179,494,835 usable |
+| Independent DuckDB reconstruction | 305,613 episodes and 1,093,788 calendar section-days; zero interval-quality, eligibility, daily, episode or period mismatches |
+| Distributed execution | Spark 3.5.3 on YARN; input tasks on both `pems-history-w-0` and `pems-history-w-1`; 1,692.074 seconds |
+| Five analytical queries | All five pass; result CSVs, bound parameters, hashes, timings and plans in `queries/` |
+| Fresh Atlas aggregation | 321 returned sections; zero differences in eligible days, affected days, recurrence and mean episode minutes |
+| Atlas indexed lookup | IXSCAN; one key and one document examined; one result |
+| Atlas Search | Returned fuzzy Imperial query with five route/direction-disambiguated locations |
+| Model inputs | All 581 held-out rows and training-only baselines match independent SQL; maximum error zero |
+| MCP explanations | Three locations, 24 checked numeric claims; maximum source error below 1e-8 |
+| Tests | 32 pass, covering metadata relocation, missing dates, monthly alignment, cohort guards and streaming failure/retry/removal behavior |
 
-See `verification.json`, `derived_measure_verification.json`, `atlas_server_verification.json`, `atlas_verification.json`, `atlas_index_evidence.json`, `atlas_search_result.json`, `model_validation.json`, `explanation_verification.json` and `live_verification.json`. An indexed lookup's reported zero milliseconds is limited by server clock resolution; it is not a zero-latency performance claim.
+## Cloud publication
+
+Historical Dataproc job `f3b2fee1660e4e60b5bfb0e7b8b33ac6` completed successfully. Its Spark application is `application_1795402693503_0001`. The driver reads complete audited bronze from Cloud Storage and writes silver and checked gold. The measured runtime is the Spark batch stage, not the entire ingest, verification and deployment workflow. It is not a speedup claim against local execution.
+
+Atlas publication job `bd5caa3d7000471693b997ff403fb138` loaded these cloud-derived section documents, ran MQL on the actual Atlas server and checked every eligible section. `atlas_query_snapshot.json` records the returned values and query time, November 23, 2026 at 03:37:39 UTC. The private `gold/current.json` records `verified=true` and `atlas_live_verified=true`. The app consumes this checked publication. A page load does not make a new database request.
+
+The runtime identity reads the database URI from Secret Manager. The Atlas user has read/write access only to `oc_congestion`, and network access is limited to the processing computer's IP. No credential is included in the repository or package.
 
 ## Quality and sensitivity
 
-179,494,835 / 314,168,311 records pass the numeric and observed-lane screen (57.1%). 107,104,241 report zero observed lane points (34.1%). Missing/nonfinite speed, flow and occupancy counts and implausible bounds were profiled in `eda_report.json` and `distributions.json`. Quality exclusions remain unknown observations. The qualified period cohort has 321 locations; 263 have episodes and none has episodes on every eligible day.
+179,494,835 / 314,168,311 records pass the quality screen (57.1%). 107,104,241 report zero observed lane points (34.1%). Missing/nonfinite speed, flow, occupancy and implausible bounds are profiled in `eda_report.json` and `distributions.json`. Excluded observations stay unknown. Of 321 qualified sections, 263 have qualifying episodes; none is affected on every eligible day.
 
-The independent sensitivity baseline reproduces Spark before changing one parameter per scenario. Speed below 30 mph preserves five baseline top-ten locations; below 40 mph preserves nine. Requiring 90% observed lane points reduces eligibility to 288 and preserves nine. A 20-minute minimum preserves nine. These results show meaningful dependence on the congestion definition.
+The sensitivity baseline independently reproduces Spark before changing one parameter per scenario. A speed threshold below 30 mph preserves five baseline top-ten locations; below 40 mph preserves nine. Requiring 90% observed lane points reduces eligibility to 288 and preserves nine. A 20-minute episode minimum preserves nine. Priorities therefore depend on the congestion definition.
 
-The annual comparison uses the same 127 locations qualified in every year, equal weight per location. Means are 13.0138, 15.1391, 16.7426 and 18.9331 minutes. Cohort selection, observation coverage and adjacent detectors limit generalization. These values do not establish a countywide causal trend.
+The annual comparison keeps the same 127 qualified locations in every year, weighted equally. Mean minutes are 13.0138, 15.1391, 16.7426 and 18.9331. Coverage selection and adjacent detectors limit generalization; the comparison does not establish a countywide causal trend.
 
-## Temporal and model checks
+## Temporal and AI checks
 
-Raw/persisted timestamp bounds were compared on a standard-time day (January 3, 2022) and daylight-time day (July 1, 2025). Both retain 00:00 through 23:55 without a UTC-hour shift. Daylight-saving transition dates are excluded by policy; they occur on Sundays outside this weekday analysis. Episode windows break at missing, faster or unusable records and at midnight.
+Raw and persisted timestamp bounds match on January 3, 2022 and July 1, 2025: 00:00 through 23:55 without a UTC-hour shift. DST transition days require explicit review and are outside this weekday analysis. Missing, unusable and faster records, plus midnight, break episode windows.
 
-Isolation Forest trains only on earlier eligible rows. December 31, 2025 is held out: 581 scored rows, 46 review flags, fixed seed 32030. Feature and baseline checks do not validate incident accuracy. Without labeled incidents, flags remain descriptive review aids. MCP-assisted explanations are checked against returned database metrics and make no cause claims.
+Isolation Forest uses only earlier eligible rows for training; December 31, 2025 is held out. There are 581 scored rows and 46 review flags, with fixed seed 32030. Feature and baseline checks establish input correctness, not incident-detection accuracy. MCP-assisted explanations are checked against database metrics and make no causal claims.
 
-## Execution and reproducibility limits
+## Streaming and reproducibility
 
-The final batch completed in 1,561.5 seconds with Spark 3.5.3 `local[2]`. Local files were used after cloud-offloaded intermediate files caused an earlier failed attempt. The final successful run rebuilt and verified the historical data. Saved derived files support a complete dashboard demonstration without the large interval archive. Source-level checks require rebuilding the omitted interval data from the authenticated raw source.
+The cloud collector retrieves actual public Caltrans closure JSON on a five-minute schedule. Spark consumes each arrival with a durable checkpoint; a transactional sink distinguishes source revisions from current full-snapshot membership. A failed poll preserves the last good snapshot. The dashboard displays collection age and failure status.
 
-Streaming uses actual Caltrans JSON and Spark microbatches, plus a transactional sink. It was stopped after the demonstrated collection, not left as a hosted service. Retry handling preserves the last good snapshot. Current closures and historical congestion are not temporally joined to infer causality.
+Authorized PeMS files supplied to the incoming raw prefix are audited and processed by another Spark stream. The archived October 3, 2025 file is an intake demonstration, not evidence of automatic latest-speed retrieval. Its source date is displayed. No automatic Clearinghouse website download is claimed. Cloud streaming evidence is recorded separately in `examples/cloud`.
+
+Saved gold supports an offline demonstration without raw source files. Rebuilding source checks or query 2 requires the omitted silver archive and authorized PeMS downloads. Query wall times are measured DuckDB executions on the cloud driver with two threads; they are not distributed Spark benchmarks. An indexed lookup's reported zero milliseconds reflects server clock resolution, not zero network latency.

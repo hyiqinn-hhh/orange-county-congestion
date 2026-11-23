@@ -6,7 +6,7 @@
 EXPLAIN ANALYZE -- Fifteen-minute episode duration is respected; isolated slow intervals do not count. -- Eligible zero-episode days contribute to every hour's denominator. WITH denominator AS (  SELECT section_id,count(*) AS eligible_days FROM station_days  WHERE eligible AND section_id=$section_id GROUP BY section_id ), bins AS (  SELECT e.section_id,unnest(generate_series(CAST(e.start AS TIMESTAMP),  CAST(e.end_exclusive AS TIMESTAMP)-INTERVAL '5 minutes',INTERVAL '5 minutes')) AS slot  FROM episodes e JOIN station_days d USING(station_version_id,date)  WHERE d.eligible AND e.section_id=$section_id ), hourly AS (  SELECT section_id,extract(hour FROM slot)::INTEGER AS hour,count(*)*5 AS episode_minutes  FROM bins GROUP BY section_id,hour ) SELECT d.section_id,h.range AS hour,d.eligible_days,  coalesce(m.episode_minutes,0) AS total_episode_minutes,  coalesce(m.episode_minutes,0)::DOUBLE/d.eligible_days AS minutes_per_eligible_day FROM denominator d CROSS JOIN range(24) h LEFT JOIN hourly m ON m.section_id=d.section_id AND m.hour=h.range ORDER BY hour;
 ┌────────────────────────────────────────────────┐
 │┌──────────────────────────────────────────────┐│
-││              Total Time: 0.0126s             ││
+││              Total Time: 0.0482s             ││
 │└──────────────────────────────────────────────┘│
 └────────────────────────────────────────────────┘
 ┌───────────────────────────┐
@@ -126,14 +126,13 @@ EXPLAIN ANALYZE -- Fifteen-minute episode duration is respected; isolated slow i
 │    Total Files Read: 1    │                             │                           │
 │                           │                             │                           │
 │        Filename(s):       │                             │                           │
-│   /private/tmp/oc-final   │                             │                           │
-│    -history/station_day   │                             │                           │
-│          .parquet         │                             │                           │
+│ /tmp/pems-history-1q1pcsio│                             │                           │
+│ /gold/station_day.parquet │                             │                           │
 │                           │                             │                           │
 │                           │                             │                           │
 │                           │                             │                           │
 │          877 rows         │                             │        38,729 rows        │
-│           0.00s           │                             │          (0.00s)          │
+│           0.01s           │                             │          (0.00s)          │
 └───────────────────────────┘                             └─────────────┬─────────────┘
                                                           ┌─────────────┴─────────────┐
                                                           │           UNNEST          │
@@ -177,18 +176,17 @@ EXPLAIN ANALYZE -- Fifteen-minute episode duration is respected; isolated slow i
                                                           │    station_version_id<=   ││    Total Files Read: 1    │
                                                           │    '1204023@2023-12-05'   ││                           │
                                                           │  optional: date>='2022-01 ││        Filename(s):       │
-                                                          │  -18'::DATE AND optional: ││   /private/tmp/oc-final   │
-                                                          │  date<='2025-10-31'::DATE ││ -history/episodes.parquet │
+                                                          │  -18'::DATE AND optional: ││ /tmp/pems-history-1q1pcsio│
+                                                          │  date<='2025-10-31'::DATE ││   /gold/episodes.parquet  │
                                                           │                           ││                           │
                                                           │    Total Files Read: 1    ││                           │
                                                           │                           ││                           │
                                                           │        Filename(s):       ││                           │
-                                                          │   /private/tmp/oc-final   ││           0.00s           │
-                                                          │    -history/station_day   ││                           │
-                                                          │          .parquet         ││                           │
+                                                          │ /tmp/pems-history-1q1pcsio││           0.01s           │
+                                                          │ /gold/station_day.parquet ││                           │
                                                           │                           ││                           │
                                                           │                           ││                           │
                                                           │                           ││                           │
-                                                          │          876 rows         ││         4,130 rows        │
-                                                          │           0.01s           ││          (0.00s)          │
+                                                          │        132,336 rows       ││         4,130 rows        │
+                                                          │           0.02s           ││          (0.01s)          │
                                                           └───────────────────────────┘└───────────────────────────┘

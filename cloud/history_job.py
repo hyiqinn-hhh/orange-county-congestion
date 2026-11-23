@@ -17,10 +17,11 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--bucket",required=True)
     p.add_argument("--run",required=True)
+    p.add_argument("--bundle",required=True)
     a=p.parse_args()
     base=f"gs://{a.bucket}"
     stage=Path(tempfile.mkdtemp(prefix="pems-history-"))
-    subprocess.run(["gcloud","storage","cp",f"{base}/code/project.zip",str(stage/"project.zip")],check=True)
+    subprocess.run(["gcloud","storage","cp",a.bundle,str(stage/"project.zip")],check=True)
     with zipfile.ZipFile(stage/"project.zip") as z:z.extractall(stage/"project")
     project=stage/"project"
     sys.path.insert(0,str(project/"src"))
@@ -35,15 +36,24 @@ def main():
     sync(f"{base}/bronze/metadata",meta)
     config=json.loads((project/"configs/cloud_history.json").read_text())
     silver=f"{base}/silver/{a.run}/traffic_5min"
+    print("STAGE distributed_transform",flush=True)
     audit=run(None,meta,out,config,bronze,bronze_data_uri=f"{base}/bronze/pems/traffic",traffic_output=silver)
     if len(audit["task_hosts"])<2:raise ValueError("Full-history processing did not demonstrate multiple worker hosts")
     sync(str(out),f"{base}/gold/{a.run}")
     # Independent file-based verification uses a local disk scan on the driver;
     # the full interval transform above remains distributed across YARN workers.
     sync(silver,out/"traffic_5min")
-    verify(out);eda(out);sensitivity(out);queries(out);export(out)
+    print("STAGE independent_verification",flush=True)
+    verify(out)
+    print("STAGE exploratory_analysis",flush=True)
+    eda(out)
+    print("STAGE sensitivity",flush=True)
+    sensitivity(out)
+    print("STAGE analytical_queries",flush=True)
+    queries(out);export(out)
     from oc_congestion.model import run as model
     from oc_congestion.check_model import run as check_model
+    print("STAGE model_validation",flush=True)
     model(out);check_model(out)
     # All rows must agree with the committed full-history baseline.
     import pandas as pd

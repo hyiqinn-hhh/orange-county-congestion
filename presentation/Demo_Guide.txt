@@ -1,0 +1,126 @@
+PeMS final presentation: recording and live demo guide
+
+Target length: about 10–11 minutes, including a 3-minute application demo and a short repository walkthrough. Stay below 15 minutes.
+
+The PowerPoint contains speaker notes for every slide. Use those as cues and speak naturally. Slides 1–16 establish the story, slide 17 opens the demo, and slide 18 finishes with the repository.
+
+BEFORE RECORDING
+
+1. Open the PowerPoint and check Presenter View so that you can see the notes.
+2. Open the public dashboard before you begin:
+   https://pems-dashboard-1084079561709.us-central1.run.app
+   Wait until the page shows 321 eligible monitored sections and the Rankings table. A first cloud load can take time.
+3. Keep the sidebar at Freeway = All, Direction = All, and Station name or ID blank. This gives the same scope as the slides.
+4. Open the GitHub repository in a separate tab:
+   https://github.com/hyiqinn-hhh/orange-county-congestion
+   Be signed in if the repository is private. Confirm the professor will have access before submission.
+5. Keep the browser zoom large enough for the table and query code to be readable in the recording. Wait for each selected question's chart and “Result checked” message to finish changing before you explain it.
+
+SLIDE PACING
+
+Slides 1–2: question, intended users and planning decision. About 40 seconds.
+Slides 3–4: sources, full available weekday size, fields, access and challenges. About 55 seconds.
+Slides 5–6: cloud architecture, three class platforms, layers and model. About 60 seconds.
+Slides 7–9: EDA and measurement rules. About 85 seconds.
+Slides 10–12: findings, annual cohort and threshold sensitivity. About 80 seconds.
+Slides 13–15: five queries, independent checks and AI step. About 80 seconds.
+Slide 16: conclusions that answer the planning question. About 25 seconds.
+Slide 17: application demo below. About 3 minutes.
+Slide 18: repository walkthrough below. About 30 seconds.
+
+LIVE DEMO: EXACT CLICKS AND WHAT TO SHOW
+
+0:00–0:25 — Ranking and section detail
+
+Click Rankings.
+Show the 321 eligible monitored sections and the first row, IMPERIAL1, SR-91 westbound.
+Point to 845 days with episodes, 877 eligible days and 96.4% recurrence.
+
+Click Section detail.
+Leave the Section selector on IMPERIAL1 · 91 W · Station 1204023. If another section is selected, choose this one.
+Show 220.8 episode minutes per eligible day and the daily chart.
+Say: “This is the first location I would investigate. Its high recurrence has an explicit eligible-day denominator, and the duration makes it an operationally meaningful finding.”
+
+0:25–1:55 — Three substantive queries with results
+
+Click Analysis queries.
+
+A. In Analysis question, choose “Where should investigation begin?”
+Show the result-check message and the ranked table.
+Click Query logic to expand the SQL. Scroll enough to show the eligibility gate, metadata join and ROW_NUMBER ranking.
+Say: “The query qualifies locations using the full calendar, joins their metadata and ranks recurrence with duration as a tie-breaker.”
+Close Query logic before choosing the next question, if it takes up the screen.
+
+B. In Analysis question, choose “Which hours deserve attention?”
+Wait for the hourly chart and its result-check message.
+Point to the 10–11 a.m. peak for Imperial1, about 28.7 episode minutes per eligible weekday in that hour.
+Say: “This divides by all 877 eligible days, including days with no episode. It helps choose when to observe the location.”
+Open Query logic briefly if time allows. The query expands episodes into five-minute intervals and aggregates them by hour.
+
+C. In Analysis question, choose “How sensitive are the priorities?”
+Wait for the overlap chart and the scenario-check message.
+Show that the 30 mph definition retains only 5 of the baseline top 10, while the other displayed alternatives retain 9.
+Click Query logic to show the scenario joins and ranking/overlap logic.
+Say: “The shortlist changes with the definition, so I would compare thresholds before treating the exact order as an investment priority.”
+
+1:55–2:25 — Cloud execution and agreement across platforms
+
+Click Data quality.
+Click Analysis coverage to expand it.
+Show task_hosts with BOTH pems-history-w-0 and pems-history-w-1, mainline_rows = 314168311 and spark_master = yarn. The source_rows = 766856056 field records the original archive total before mainline filtering and the metadata join.
+Say: “The full historical transformation ran on both cloud workers. DuckDB's independent checks run on the driver.”
+
+Click Database comparison.
+Show sections_checked = 321 and mismatches = 0.
+Say: “After loading the cloud-derived documents, an actual Atlas MQL query agrees on every eligible section.”
+
+2:25–3:00 — Current scheduled streaming
+
+Click Live closure context.
+Show “Snapshot collected ... minutes ago” and the current closure table.
+Click Collection and processing status.
+Show closure_success = true and the collection timestamps.
+Say: “The small cloud computer polls the public Caltrans closure feed every five minutes. Spark Structured Streaming consumes new snapshots and publishes current context. The dashboard refreshes that context automatically.”
+
+If you show Latest PeMS arrival processed by Spark, point to source date 2025-10-03, 1,061 station-days and 357 episodes.
+Say: “This is an archived PeMS file supplied to demonstrate the scheduled intake. Automatic current collection uses the closure feed. I do not claim automatic latest-PeMS website downloads.”
+
+Do not wait five minutes for another poll during the recording. The timestamp, success status, current table and deployed schedule demonstrate the running branch.
+Current closures provide operational context. They cannot establish the causes of historical 2022–2025 congestion.
+
+FINAL REPOSITORY WALKTHROUGH: ABOUT 30 SECONDS
+
+Return to slide 18, then switch to the GitHub tab.
+
+1. Show README.md: business problem, cloud dashboard link, architecture and run instructions.
+2. Open sql/analysis: point to all five numbered SQL files and their README.
+3. Show src/oc_congestion and cloud: implementation and deployment responsibilities.
+4. Show examples/final/queries: checked CSV outputs, plans and verification.json.
+5. Show examples/cloud: deployment, publication, streaming restart and test evidence.
+6. Show presentation: slides, speaker notes/transcript and this demo guide.
+
+Close with: “The repository connects the source data, code and checked outputs to the locations I recommend for further investigation.”
+
+OPTIONAL SHORT DEMOS IF YOU HAVE TIME
+
+Analysis queries → “When did a sustained episode begin and end?”
+Show the 15-minute Imperial1 episode on 2022-01-18, starting 09:55 and ending 10:10 exclusive, then the lag/window SQL.
+
+Analysis queries → “How did comparable locations change?”
+Show the same 127 locations across four years and the 13.01 to 18.93 minute result.
+
+Model review → Full model run details
+Show the cloud-run training dates, 581 held-out rows and 48 review flags. Explain that these are unusual station-days for review and do not have incident labels or calibrated probabilities.
+
+IF A VIEW DOES NOT LOOK READY
+
+If the query choice changes while old results remain briefly visible, wait until the result-check message and chart match the selected question.
+If sidebar filtering changes the cohort, restore All / All and clear the search field.
+If the closure age exceeds 15 minutes or collection status reports failure, use Refresh results once. Describe the displayed state honestly if it remains stale.
+The saved local demonstration is a fallback for historical results. Identify it as saved data if you use it. Do not describe its closure sample as a current live poll.
+
+SUBMISSION REMINDERS
+
+Provide the GitHub link with instructor access, a ZIP of code/SQL/slides/application and your own recording.
+The ZIP omits authenticated raw data. The README identifies the source and access requirements.
+Keep credentials and connection strings out of the recording, slides, repository and ZIP. The public dashboard is sufficient for the application demo.

@@ -4,6 +4,8 @@
 
 **[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Five analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
+The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes speaker notes. The [demo guide](presentation/Demo_Guide.txt) gives exact application clicks and a repository walkthrough for a roughly ten-minute recording.
+
 ## Data and scale
 
 The historical analysis uses **all 1,042 available weekdays in 2022–2025** from Caltrans PeMS District 12: **766,856,056 source rows and 17.66 GB of compressed downloads**. There are 1,043 expected weekdays; the unavailable November 28, 2025 stays in coverage denominators. Three dated station metadata snapshots identify freeway, direction, location and physical section. The join retains **314,168,311 mainline observations**.
@@ -106,6 +108,6 @@ Batch requires an empty output directory. Supply `MONGODB_URI` privately to `oc-
 
 ## AI and correctness
 
-Isolation Forest trains on **606,965 earlier eligible station-days** and scores **581** held-out rows on December 31, 2025; **46** are review flags. Independent SQL matches model features and training-only baselines. The outputs are checked review aids, without incident labels or accuracy claims. Three MCP-assisted descriptive summaries have 24 checked numeric claims.
+Isolation Forest trains on **606,965 earlier eligible station-days** and scores **581** held-out rows on December 31, 2025; **48** are review flags. Independent SQL matches model features and training-only baselines. The outputs are checked review aids, without incident labels or accuracy claims. Three MCP-assisted descriptive summaries have 24 checked numeric claims.
 
 DuckDB independently matches **305,613 episodes, 1,093,788 calendar days and all 321 eligible sections** with zero mismatches. A fresh server-side Atlas aggregation also matches all 321. Thirty-two focused tests pass. [Validation](docs/validation.md) explains evidence and limitations; [the demonstration guide](docs/submission_guide.md) connects the business question to the visual findings and repository walkthrough.

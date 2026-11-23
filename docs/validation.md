@@ -37,7 +37,7 @@ The annual comparison keeps the same 127 qualified locations in every year, weig
 
 Raw and persisted timestamp bounds match on January 3, 2022 and July 1, 2025: 00:00 through 23:55 without a UTC-hour shift. DST transition days require explicit review and are outside this weekday analysis. Missing, unusable and faster records, plus midnight, break episode windows.
 
-Isolation Forest uses only earlier eligible rows for training; December 31, 2025 is held out. There are 581 scored rows and 46 review flags, with fixed seed 32030. Feature and baseline checks establish input correctness, not incident-detection accuracy. MCP-assisted explanations are checked against database metrics and make no causal claims.
+Isolation Forest uses only earlier eligible rows for training; December 31, 2025 is held out. There are 581 scored rows and 48 review flags, with fixed seed 32030. Feature and baseline checks establish input correctness, not incident-detection accuracy. MCP-assisted explanations are checked against database metrics and make no causal claims.
 
 ## Streaming and reproducibility
 

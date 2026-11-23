@@ -33,7 +33,7 @@ End in GitHub: README and architecture → `src/oc_congestion` → `cloud` → f
 
 Submit the accessible GitHub link, a ZIP containing code/SQL/notebooks if any/slides/application, and the approximately ten-minute MP4 or Zoom recording. Keep the recording below fifteen minutes. Raw data is not required; the README identifies source access. Verify repository access from the professor's perspective before submitting. Never show keys, URIs, passwords or tokens in the repository, ZIP, slides or recording.
 
-The cloud implementation and saved evidence are reproducible from the repository. Slides and the recording must present the same cloud architecture, source counts and findings. The `presentation` folder contains presentation materials; review them against this story before the final recording rather than assuming they document a deployment they do not show.
+The `presentation` folder contains the editable PowerPoint with speaker notes, a PDF viewing copy, a speaker transcript and `Demo_Guide.txt`. The guide names the exact application controls, expected results and narration cues. Record the presentation in your own voice, using the deployed cloud system for the demonstration.
 
 ## Interpretation limits
 

@@ -8,7 +8,7 @@ The presentation should answer one question: **which monitored Orange County fre
 |---|---|
 | Business problem (20) | Named planning/operations audience, recurring versus isolated congestion, investigation decision |
 | Sources and challenges (20) | 2022–2025 PeMS source inventory, metadata, public closure feed, access rights, missing date and quality flags |
-| EDA (40) | Shape/missingness, speed and coverage distributions, hourly timing, matched annual cohort and sensitivity charts |
+| EDA (40) | Filtered sample shape and missingness, speed/flow/occupancy distributions, hourly and corridor patterns, outlier review and changing yearly coverage |
 | Queries (40) | Five SQL files, results, independent checks and measured plans; Spark versus DuckDB versus fresh Atlas agreement |
 | Pipeline (40) | Bronze/silver/gold map, actual two-worker Spark execution, direct Atlas publication, scheduled streaming and public Cloud Run dashboard |
 | Findings (40) | Shortlist, duration/timing, cohort change, quality limits and a demonstration that closes the business question |

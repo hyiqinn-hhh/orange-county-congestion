@@ -4,7 +4,7 @@
 
 **[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Five analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
-The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes speaker notes. The [demonstration and submission guide](docs/submission_guide.md) outlines the live demonstration and repository walkthrough for a roughly ten-minute recording.
+The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes speaker notes and six sections: business problem, data sources, EDA, query results and evaluations, architecture, and findings. The [demonstration and submission guide](docs/submission_guide.md) outlines the live demonstration and repository walkthrough for a roughly ten-minute recording.
 
 ## Data and scale
 

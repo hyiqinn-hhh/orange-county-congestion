@@ -1,0 +1,11 @@
+{
+  "source": "https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json",
+  "fetched_utc": "2026-11-27T22:44:28.298195+00:00",
+  "rows": 443,
+  "quarantined": 0,
+  "fresh_rows": 443,
+  "sha256": "377d452e772a7f3845c59f139a47df356b51f1d75f45c27d7b5bbe43ea6311aa",
+  "collection_finished_utc": "2026-11-27T22:44:49.221889+00:00",
+  "closure_processing_success": true,
+  "peMS_acquisition": "Operator-authorized arrivals; no automated Clearinghouse download"
+}

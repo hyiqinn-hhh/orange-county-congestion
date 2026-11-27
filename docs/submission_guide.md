@@ -13,21 +13,24 @@ The presentation should answer one question: **which monitored Orange County fre
 | Pipeline (40) | Bronze/silver/gold map, actual two-worker Spark execution, direct Atlas publication, scheduled streaming and public Cloud Run dashboard |
 | Findings (40) | Shortlist, duration/timing, cohort change, quality limits and a demonstration that closes the business question |
 
-## Ten-minute story
+## Six-part presentation
 
-| Approximate time | Content |
-|---|---|
-| 0:00–1:00 | Business problem, named audience and what the answer changes |
-| 1:00–2:00 | PeMS sources, complete available weekday size, fields, rights and challenges |
-| 2:00–3:00 | Architecture, three class platforms, bronze/silver/gold and model |
-| 3:00–4:30 | EDA, missingness and how quality rules shape eligibility |
-| 4:30–6:00 | Findings, hourly timing, annual cohort and sensitivity; state supported decisions |
-| 6:00–9:00 | Live dashboard, a few substantial queries with results/SQL, cloud worker evidence, fresh streaming collection and model review |
-| 9:00–10:00 | Conclusions and quick repository walkthrough |
+The 18-slide deck has exactly six numbered parts. EDA occupies three slides with several related visuals on each. The query, architecture and findings sections receive more space because each carries 40 points.
 
-Use the public dashboard for the cloud demonstration. Show Imperial1's 845/877 denominator and 220.8 daily episode minutes. Use **Analysis queries** to show recurrence, annual comparison and robustness results with their SQL and passed checks. **Data quality → Analysis coverage** contains both actual worker hosts. **Live closure context** shows collection age and the current timer outcome. A scheduled closure snapshot is actual live data; the archived PeMS arrival is an intake demonstration.
+| Part | Slides | Evidence and purpose |
+|---|---|---|
+| 1. Business problem | 1–2 | Named Caltrans/OCTA audience and the investigation decision |
+| 2. Data sources and challenges | 3–4 | Source size/rate, access, fields and handled source problems |
+| 3. Exploratory data analysis | 5–7 | Distributions and ranges, completeness, timing, speed–occupancy relationships, outliers, changing sample composition and design implications |
+| 4. Queries and technical work | 8–11 | Five query results, a concrete episode and hourly profile, independent correctness checks, measured query times and held-out anomaly review |
+| 5. Architecture and pipeline | 12–14 | Cloud map, bronze/silver/gold and model grain, store choices, two-worker execution, streaming receipts and the live application |
+| 6. Findings and conclusions | 15–18 | Investigation shortlist, fixed-cohort trend, threshold sensitivity and specific decisions that answer the opening question |
 
-End in GitHub: README and architecture → `src/oc_congestion` → `cloud` → five files in `sql/analysis` → checked outputs in `examples/final` and `examples/cloud` → dependency/run instructions. This connects implementation to results without narrating development history.
+Aim for about 12 minutes and stay below 15. Use the notes as cues. Spend roughly 30–45 seconds per analytical slide, with a short live application demonstration during part 5. Close part 6 with the business decisions, then use the repository link on the final slide for a brief GitHub walkthrough. The walkthrough does not introduce another presentation section.
+
+In the public dashboard, use **Analysis queries** to show two checked questions and their results. Briefly open **Query logic** to show where the implementation lives without reading code. **Data quality → Analysis coverage** contains the cloud worker evidence. **Live closure context** shows collection age and the timer outcome. A scheduled closure snapshot is actual arriving data; the dated PeMS file intake is an archived demonstration.
+
+For the repository walkthrough, show the README and architecture, `notebooks/PeMS_Filtered_EDA.ipynb`, source/cloud code, five files in `sql/analysis`, and saved checks in `examples/final` and `examples/cloud`. The notebook contains the complete EDA code and executed visual results.
 
 ## Submission package
 

@@ -1,0 +1,6 @@
+stage,records,excluded_at_stage,share_of_source
+1. Raw source archive,766856056,0,1.0
+2. Mainline source records,314388496,452467560,0.40997067642639834
+3. After source-date audit,314323795,64701,0.40988630466002346
+4. After metadata reconciliation,314168311,155484,0.409683549529144
+5. Usable analytical intervals,179494835,134673476,0.23406587663434975

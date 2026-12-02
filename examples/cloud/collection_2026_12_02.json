@@ -1,0 +1,18 @@
+{
+  "collection": {
+    "source": "https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json",
+    "fetched_utc": "2026-12-02T18:16:51.550189+00:00",
+    "rows": 615,
+    "quarantined": 0,
+    "fresh_rows": 615,
+    "sha256": "76af3fcef57676f725a2e5aa929e5fda3be25f689231e7bb17596674a413fb9d"
+  },
+  "processing": {
+    "started_epoch": 1796235411.5489764,
+    "closure_success": true,
+    "pems_success": true,
+    "pems_source_files": 1,
+    "pems_acquisition": "Operator-authorized arrivals; no automated Clearinghouse download",
+    "finished_epoch": 1796235466.1686459
+  }
+}

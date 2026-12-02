@@ -1,6 +1,6 @@
 # Cloud pipeline
 
-Caltrans District 12 and OCTA planners use the historical ranking to select monitored locations for further investigation. Operations staff can inspect current closure context separately. The system preserves observation quality and makes the denominator behind each priority visible.
+Caltrans District 12 and OCTA planners use the historical ranking to select monitored locations for further investigation. Operations staff can identify current closure starts near historical monitored locations, using an explicitly spatial join. The system preserves observation quality and makes the denominator behind each priority visible.
 
 ## Working deployment
 
@@ -27,7 +27,7 @@ Spark job `f3b2fee1660e4e60b5bfb0e7b8b33ac6` completed the full historical run. 
 
 Parquet fits column selection and partition scans. Atlas documents fit bounded section profiles and aggregation queries. SQLite is the transactional streaming sink, and is not counted as a fourth class platform.
 
-The historical bronze was landed from authenticated serial browser downloads and uploaded with all file audits. Raw gzip files remain outside the repository and cloud historical storage. The complete available weekday **silver/gold transformation runs in the cloud**; source landing is explicitly a pre-cloud step. The dataset is 17.66 GB compressed, so distributed execution alone is not evidence that it cannot fit on one computer. Actual scheduled Spark streaming supplies the course's alternative scale criterion.
+The historical bronze was landed from authenticated serial browser downloads and uploaded with all file audits. Raw gzip files remain outside the repository and cloud historical storage. The complete available weekday **silver/gold transformation runs in the cloud**; source landing is explicitly a pre-cloud step. The source inventory records 17.66 GB compressed. The worker-host evidence demonstrates distributed transformation, and actual scheduled Spark streaming supplies the course’s streaming scale criterion.
 
 `cloud/history_job.py` runs Spark, independent verification, EDA, sensitivity, all five analytical queries, Atlas export and the chronological model checks. For this fixed 2022–2025 analysis it also compares all eligible rankings against the committed verified reference. `cloud/publish_atlas.py` then loads the cloud-derived documents, executes actual MQL, validates all returned values and publishes the fresh snapshot. The final `gold/current.json` has both `verified=true` and `atlas_live_verified=true`. Cloud Run reads this private pointer and downloads bounded serving tables. It refreshes cloud context every minute while the app is open, with a thirty-second cache; failures retain the last available results and show a warning.
 
@@ -82,7 +82,7 @@ gcloud compute instances add-metadata pems-live --zone=us-central1-a \
   --metadata-from-file=startup-script=cloud/vm_startup.sh
 ```
 
-The startup script applies at boot. Preserve `/var/lib/pems`: it contains raw intake, streaming checkpoints, source generations and the transactional sink. A restart must use the same checkpoint and sink together.
+The startup script applies at boot. A stopped collector must be started explicitly, and a dashboard paused with manual scaling must be returned to `--scaling=auto` before the demonstration. Preserve `/var/lib/pems`: it contains raw intake, streaming checkpoints, source generations and the transactional sink. A restart must use the same checkpoint and sink together.
 
 Build and deploy the serving interface with the dedicated builder/runtime identities:
 
@@ -93,7 +93,7 @@ gcloud builds submit --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" \
   --service-account="projects/$GCP_PROJECT/serviceAccounts/pems-builder@$GCP_PROJECT.iam.gserviceaccount.com" \
   --gcs-source-staging-dir="gs://$GCP_PROJECT-pems-builds/source"
 gcloud run deploy pems-dashboard --project="$GCP_PROJECT" --account="$GCP_ACCOUNT" \
-  --region="$REGION" --image="$IMAGE" \
+  --region="$REGION" --image="$IMAGE" --scaling=auto \
   --service-account="pems-runtime@$GCP_PROJECT.iam.gserviceaccount.com" \
   --set-env-vars="PEMS_BUCKET=$PEMS_BUCKET" --min=0 --max=1 \
   --cpu=1 --memory=1Gi --concurrency=20 --allow-unauthenticated
@@ -103,7 +103,7 @@ Public access applies to the dashboard; source storage, secret and database cred
 
 ## Scheduled sources and failure handling
 
-The public Caltrans closure endpoint is retrieved every five minutes, normalized and consumed by Spark Structured Streaming. Source revisions are retained separately from full-snapshot membership, so removed closures disappear from the current view. HTTP failures retain the last good snapshot and record failure status. The UI shows collection age and warns after fifteen minutes.
+The public Caltrans closure endpoint is retrieved every five minutes, normalized and consumed by Spark Structured Streaming. Source revisions are retained separately from full-snapshot membership, so removed closures disappear from the current view. HTTP failures retain the last good snapshot and record failure status. The dashboard joins each successful snapshot to historical section coordinates by route, direction and distance, keeping duplicate report revisions out of pair counts. The UI shows collection age and warns after fifteen minutes.
 
 The Clearinghouse restricts automated website retrieval. An operator can place an authorized daily gzip in `bronze/incoming/raw/`. The timer discovers new objects, audits/lands them and consumes their bronze Parquet through a second Spark stream. This is scheduled processing of supplied PeMS files; it is not automatic latest-speed retrieval. The October 3, 2025 file demonstrates the arrival path with an explicitly historical source date. No-arrival periods are reported.
 

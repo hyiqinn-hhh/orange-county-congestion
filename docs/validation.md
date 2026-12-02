@@ -46,3 +46,11 @@ The cloud collector retrieves actual public Caltrans closure JSON on a five-minu
 Authorized PeMS files supplied to the incoming raw prefix are audited and processed by another Spark stream. The archived October 3, 2025 file is an intake demonstration, not evidence of automatic latest-speed retrieval. Its source date is displayed. No automatic Clearinghouse website download is claimed. Cloud streaming evidence is recorded separately in `examples/cloud`.
 
 Saved gold supports an offline demonstration without raw source files. Rebuilding source checks or query 2 requires the omitted silver archive and authorized PeMS downloads. Query wall times are measured DuckDB executions on the cloud driver with two threads; they are not distributed Spark benchmarks. An indexed lookup's reported zero milliseconds reflects server clock resolution, not zero network latency.
+
+## Population and full-history robustness
+
+`population_funnel.json` reconciles the source manifest, cloud run and EDA population with exact stage counts and input hashes. `sensitivity_scope.json` identifies the full 2022–2025 history and independently rechecks every baseline section metric against the saved Spark ranking. The 35/40 mph comparison retains nine top-ten locations. S OF 22 moves from rank 10 to 11; STATE COLLEGE moves from 15 to 10. Mean section episode minutes rise from 21.1854 to 34.9223 (+64.8%). Rank stability and burden stability answer different questions.
+
+## Spatial operational query
+
+The closure join checks latest-revision deduplication, exact freeway/direction, noncancelled mainline reports and a one-mile great-circle radius. A scalar calculation independently checks every returned distance and reconstructs the complete expected closure–section pair set. Unique closure–section pairs and three proximity radii are checked. Source identities, SQL hash, query environment and measured local runtime accompany the result. Tests cover repeated revisions, moved closure coordinates, opposite directions, other routes, ramps and cancelled reports. The output is spatial context; the absence of overlapping source years prevents a same-date episode association test.

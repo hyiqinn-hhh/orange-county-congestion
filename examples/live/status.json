@@ -1,8 +1,8 @@
 {
-  "started_epoch": 1795405784.965042,
+  "started_epoch": 1796235411.5489764,
   "closure_success": true,
   "pems_success": true,
   "pems_source_files": 1,
   "pems_acquisition": "Operator-authorized arrivals; no automated Clearinghouse download",
-  "finished_epoch": 1795405851.458821
+  "finished_epoch": 1796235466.1686459
 }

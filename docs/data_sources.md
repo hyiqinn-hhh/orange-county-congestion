@@ -18,7 +18,7 @@ Official JSON: https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json
 
 Official documentation: https://cwwp2.dot.ca.gov/lane-closure.html
 
-The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. A persistent cloud collector polls on a five-minute timer and Spark Structured Streaming consumes the arriving full snapshots. Collection status and the latest successful snapshot are published to Cloud Storage for the dashboard. The local example is a timestamped saved sample; the public dashboard uses cloud collection. This source provides current corridor context only. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
+The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. A persistent cloud collector polls on a five-minute timer and Spark Structured Streaming consumes the arriving full snapshots. Collection status and the latest successful snapshot are published to Cloud Storage for the dashboard. The local example is a timestamped saved sample; the public dashboard uses cloud collection. The operational query matches current mainline closure starts to historical physical sections using freeway, direction and a one-mile great-circle radius. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
 
 ## Access and redistribution
 
@@ -32,4 +32,16 @@ Source files were obtained through authenticated, serial browser downloads under
 
 The complete audited bronze history is in private Cloud Storage. Source landing occurs before upload; the full silver/gold transformation runs on distributed cloud Spark. Every five minutes, the cloud intake also discovers newly supplied authorized files in `bronze/incoming/raw/`, preserves source-generation identities, audits the file and consumes new bronze via Spark Structured Streaming. An October 3, 2025 archived file demonstrates this intake; it is not described as a current PeMS feed. Unknown metadata, conflicting route/direction, duplicate keys, revised source objects and DST transition-day arrivals require explicit handling.
 
-The public closure feed is collected automatically from Caltrans's documented endpoint. It supplies current context rather than a historical explanatory join. Fetch time, source revision time and planned work windows remain separate. No separate NOAA, incident or demographic dataset is implied.
+The public closure feed is collected automatically from Caltrans's documented endpoint. It supplies a spatial investigation join to historical locations, with date compatibility reported separately. Fetch time, source revision time and planned work windows remain separate. No separate NOAA, incident or demographic dataset is implied.
+
+## Analytical population
+
+The source contains 766,856,056 records; 314,388,496 are mainline before date checks. Removing 64,701 off-date mainline rows leaves 314,323,795. Effective metadata reconciliation retains 314,168,311: 35 records are unmatched and 155,449 belong to the excluded conflicting version. The observed-share and numeric-validity screen retains 179,494,835 intervals. Of 134,673,476 quality exclusions, 107,104,241 have zero observed coverage and 27,569,235 fail the remaining screen. The full funnel is reproducible with `python -m oc_congestion.evidence --output examples/final`. No exclusion is subtracted twice.
+
+The screened interval population is the basis for EDA. Daily coverage and full-period eligibility then determine which sections can be ranked. Neither removing imputed observations nor screening the EDA reduces the volume originally ingested or the cloud execution demonstrated.
+
+## Closure-to-location linkage
+
+The saved December 2, 2026 sample contains 632 reports. After mainline, status, route, direction and distance checks, 215 unique reports match 215 historical sections in 1,048 unique pairs; 65 sections pass the historical period gate. These are report identities, not independent construction projects. Radius sensitivity is saved alongside the results. MacArthur SR-55 northbound detector locations are 0.61–0.77 miles from a reported MacArthur closure start, but those sections lack full-period eligibility. Their recurrence remains unknown in the comparison.
+
+The closure dates and the 2022–2025 traffic window do not overlap. The analysis therefore supports location-specific operational review, without estimating same-date episode co-occurrence or a closure effect. A contemporaneous study requires traffic observations and retained closure snapshots for the same dates.

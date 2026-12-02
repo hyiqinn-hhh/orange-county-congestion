@@ -1,0 +1,53 @@
+{
+  "analysis_start": "2022-01-01",
+  "analysis_end": "2025-12-31",
+  "source_files": 1042,
+  "compressed_bytes": 17662602133,
+  "stages": [
+    {
+      "stage": "1. Raw source archive",
+      "records": 766856056,
+      "excluded_at_stage": 0,
+      "share_of_source": 1.0
+    },
+    {
+      "stage": "2. Mainline source records",
+      "records": 314388496,
+      "excluded_at_stage": 452467560,
+      "share_of_source": 0.40997067642639834
+    },
+    {
+      "stage": "3. After source-date audit",
+      "records": 314323795,
+      "excluded_at_stage": 64701,
+      "share_of_source": 0.40988630466002346
+    },
+    {
+      "stage": "4. After metadata reconciliation",
+      "records": 314168311,
+      "excluded_at_stage": 155484,
+      "share_of_source": 0.409683549529144
+    },
+    {
+      "stage": "5. Usable analytical intervals",
+      "records": 179494835,
+      "excluded_at_stage": 134673476,
+      "share_of_source": 0.23406587663434975
+    }
+  ],
+  "quality_rule": "80\u2013100% observed lane points; finite speed 0\u2013100 mph; finite nonnegative flow",
+  "quality_exclusions": 134673476,
+  "zero_observed_exclusions": 107104241,
+  "other_quality_exclusions": 27569235,
+  "off_date_mainline": 64701,
+  "metadata_exclusions": 155484,
+  "unmatched_metadata": 35,
+  "version_wide_conflict_exclusions": 155449,
+  "interpretation": "The final interval population precedes daily and period coverage gates; 321 sections qualify for the historical ranking.",
+  "input_sha256": {
+    "manifest.json": "0dc365f22635ad93a40b9b9e8093790d4fc6532a540277df7585a036b7a1d7bb",
+    "run.json": "16ea9b5f0395fab35eb6ce6cce10ce479252de94817f899106ad2050fdfb1b70",
+    "eda_report.json": "ebe9ac320087f6c8007cb462a7dda80251646863e944f92ba2a714fccfc6317a",
+    "config.json": "93743237eef90b8fb898f72a06004ad3a08e416f5100c2e6613eb353980937c2"
+  }
+}

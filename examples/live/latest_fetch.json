@@ -1,8 +1,8 @@
 {
   "source": "https://cwwp2.dot.ca.gov/data/d12/lcs/lcsStatusD12.json",
-  "fetched_utc": "2026-11-23T03:49:44.965179+00:00",
-  "rows": 438,
-  "quarantined": 0,
-  "fresh_rows": 438,
-  "sha256": "a7feff8383644714628109953e89cc68559d24c8dcec65e2d5811370e7095185"
+  "fetched_utc": "2026-12-02T18:22:00.796011+00:00",
+  "rows": 632,
+  "format": "Normalized output of the cloud Spark closure stream",
+  "normalized_sha256": "eaa3ff0d8a7bfad33e5ef17bf95f738034415b970fe9b187f98de45bda760855",
+  "fresh_rows_at_collection": 632
 }

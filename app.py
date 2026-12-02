@@ -101,7 +101,7 @@ st.caption(
         if (root / "atlas_query_snapshot.json").exists()
         else "Local analytical results. "
     )
-    + "Live closure context is a separate, current source."
+    + "Current closures can be compared with historical locations in Live closure context."
 )
 route = st.sidebar.selectbox(
     "Freeway", ["All"] + sorted(rank.Fwy.unique().astype(int).tolist())
@@ -297,6 +297,13 @@ with tabs[1]:
                 "Run the batch pipeline for daily detail. The committed example contains summary results only."
             )
 with tabs[2]:
+    funnel_path = root / "population_funnel.csv"
+    if funnel_path.exists():
+        st.subheader("From the source archive to the analytical population")
+        funnel = pd.read_csv(funnel_path)
+        st.bar_chart(funnel.set_index("stage")[["records"]].rename(columns={"records": "Records"}), horizontal=True)
+        st.dataframe(funnel.rename(columns={"stage":"Population", "records":"Records", "excluded_at_stage":"Excluded at this step", "share_of_source":"Share of raw source"}), hide_index=True)
+        st.caption("The interval screen precedes daily and period coverage gates. Zero-observed rows are excluded; retained data remain subject to coverage checks.")
     st.write(
         "An interval is usable when observed lane points are at least 80%, speed is between 0 and 100 mph, and flow is nonnegative. An eligible day needs at least 90% usable intervals. Missing or unusable intervals break episodes."
     )
@@ -320,7 +327,7 @@ with tabs[2]:
     )
 with tabs[3]:
     st.write(
-        "Current Caltrans lane-closure reports. A matching freeway/direction gives corridor context only. These current closures cannot explain historical congestion."
+        "Locate current mainline closure starts near historically monitored sections. Route and direction must match, and locations must be within one mile. This supports operations review; it does not establish a same-date congestion association."
     )
     status_path = live / "status.json"
     if status_path.exists():
@@ -338,6 +345,28 @@ with tabs[3]:
     p = live / "latest.json"
     if p.exists() and json.loads(p.read_text()):
         closures = pd.DataFrame(json.loads(p.read_text()))
+        from oc_congestion.closure_context import join_context
+        versions_path = root / "station_versions.csv"
+        if versions_path.exists():
+            versions = pd.read_csv(versions_path).sort_values("valid_from").drop_duplicates("section_id", keep="last")
+            measures = ["eligible_days", "congested_days", "recurrence", "mean_episode_min"]
+            locations = versions.merge(rank[["section_id"]+measures], on="section_id", how="left", validate="one_to_one")
+            matches = join_context(closures.to_dict("records"), locations)
+            if route != "All": matches = matches[matches.freeway.eq(route)]
+            if direction != "All": matches = matches[matches.direction.eq(direction)]
+            if q: matches = matches[matches.Name.str.contains(q,case=False,regex=False) | matches.station_id.astype(str).str.contains(q,regex=False)]
+            st.subheader("Closures near historical monitoring locations")
+            st.caption("One row per closure–physical-section pair after revision deduplication. Missing historical recurrence means the section did not qualify for the full-period ranking.")
+            view = matches[["closure_key","Name","freeway","direction","begin_name","work","status","start_epoch","end_epoch","distance_miles","recurrence","mean_episode_min"]].copy()
+            view["closure_key"] = view.closure_key.str[:12]
+            for field in ["start_epoch", "end_epoch"]:
+                view[field] = pd.to_datetime(view[field], unit="s", utc=True).dt.tz_convert("America/Los_Angeles").dt.strftime("%b %d %H:%M %Z").fillna("Not specified")
+            view["status"] = view.status.map({"upcoming":"Scheduled", "active_reported":"Reported active", "scheduled_window":"Within planned window", "expired_or_unknown":"Expired or unknown"}).fillna(view.status)
+            view["recurrence"] = (view.recurrence*100).round(1)
+            view = view.round({"distance_miles":2,"mean_episode_min":1})
+            st.dataframe(view.rename(columns={"closure_key":"Report ID", "Name":"Historical location","freeway":"Freeway","direction":"Direction","begin_name":"Closure starts at","work":"Work", "start_epoch":"Planned start (California)", "end_epoch":"Planned end (California)", "distance_miles":"Distance (miles)","recurrence":"Historical recurrence (%)","mean_episode_min":"Historical min / eligible day","status":"Report status"}),hide_index=True,use_container_width=True)
+            st.caption("Distance is measured to the reported start point, not the full work-zone footprint. Historical coordinates may be dated. The 2026 reports do not overlap the 2022–2025 speed history.")
+            st.download_button("Download closure–location matches",matches.to_csv(index=False),"closure_location_matches.csv","text/csv")
         age = (
             time.time()
             - closures.get("seen_in_snapshot_epoch", closures.fetched_epoch).max()
@@ -490,6 +519,14 @@ with tabs[5]:
             st.info("No common cohort meets the coverage requirements in every year.")
     else:
         st.info("Run the full-history analysis and EDA to compare years.")
+    scope_path = root / "sensitivity_scope.json"
+    if scope_path.exists():
+        scope = json.loads(scope_path.read_text())
+        st.subheader("Full-history threshold sensitivity")
+        st.write(f"The independent 2022–2025 reconstruction retains {scope['shared_top10_35_40']} of the baseline top ten at 40 mph. Mean section episode minutes increase from {scope['mean_section_minutes_35']:.2f} to {scope['mean_section_minutes_40']:.2f} ({scope['mean_burden_change_percent']:.1f}%).")
+        st.caption("Equal weight per eligible section. A stable shortlist does not imply stable measured congestion burden.")
+        comparison = pd.read_csv(root / "sensitivity_35_40.csv")
+        st.dataframe(comparison[comparison.top10_35 | comparison.top10_40][["Name","Fwy","Dir","rank_35","rank_40","mean_episode_min_35","mean_episode_min_40"]].round(2),hide_index=True)
 
 with tabs[6]:
     st.subheader("Five questions behind the investigation priorities")

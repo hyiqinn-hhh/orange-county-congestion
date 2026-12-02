@@ -1,0 +1,58 @@
+{
+  "analysis_start": "2022-01-01",
+  "analysis_end": "2025-12-31",
+  "source_files": 1042,
+  "source_records": 766856056,
+  "matched_mainline_records": 314168311,
+  "spark_application_id": "application_1795402693503_0001",
+  "scope": "Full 2022\u20132025 available weekday history; independent reconstruction from numeric silver fields",
+  "baseline_rechecked_against_saved_spark": true,
+  "shared_top10_35_40": 9,
+  "mean_section_minutes_35": 21.185356905711412,
+  "mean_section_minutes_40": 34.92226381328666,
+  "mean_burden_change_percent": 64.84151751001129,
+  "leaves_top10": [
+    {
+      "section_id": "1205310:dd6d34eb43e1",
+      "rank_35": 10,
+      "recurrence_35": 0.9299014238773274,
+      "mean_episode_min_35": 158.55969331872947,
+      "rank_40": 11,
+      "recurrence_40": 0.9386637458926615,
+      "mean_episode_min_40": 174.27710843373495,
+      "station_id": 1205310,
+      "Name": "S OF 22",
+      "Fwy": 5,
+      "Dir": "S",
+      "rank_change": -1,
+      "top10_35": true,
+      "top10_40": false
+    }
+  ],
+  "enters_top10": [
+    {
+      "section_id": "1205341:2656764204a7",
+      "rank_35": 15,
+      "recurrence_35": 0.9,
+      "mean_episode_min_35": 104.32222222222222,
+      "rank_40": 10,
+      "recurrence_40": 0.9433333333333334,
+      "mean_episode_min_40": 163.5222222222222,
+      "station_id": 1205341,
+      "Name": "STATE COLLEGE",
+      "Fwy": 5,
+      "Dir": "N",
+      "rank_change": 5,
+      "top10_35": false,
+      "top10_40": true
+    }
+  ],
+  "interpretation": "Top-ten membership is comparatively stable at 40 mph, but measured congestion duration is sensitive to the speed definition. These are equal-weight section means, not traveler delay.",
+  "input_sha256": {
+    "sensitivity_rankings.csv": "5847224cc1a045b9e47af6dadc989545c36c872242cca9184c823ebf4b6dc8e2",
+    "sensitivity_report.json": "950135f348817aa2bd02bfbb4208d29845197a1a2d80c68145e43c5f19f428c1",
+    "rankings.csv": "f5fadf0a4fb81d5794d396029b8ecf04058b126e8089dd6161d06d8b02647666",
+    "config.json": "93743237eef90b8fb898f72a06004ad3a08e416f5100c2e6613eb353980937c2",
+    "manifest.json": "0dc365f22635ad93a40b9b9e8093790d4fc6532a540277df7585a036b7a1d7bb"
+  }
+}

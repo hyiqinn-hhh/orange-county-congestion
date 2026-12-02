@@ -136,6 +136,9 @@ def run(output):
     report = {
         "method": "Independent DuckDB reconstruction from numeric fields. One choice changes per scenario. Coverage rules and the full calendar denominator stay fixed.",
         "baseline_matches_spark": True,
+        "analysis_start": rules.start,
+        "analysis_end": rules.end,
+        "input_scope": "All available silver intervals for the configured analysis period",
         "scenarios": reports,
     }
     (root / "sensitivity_report.json").write_text(json.dumps(report, indent=2))

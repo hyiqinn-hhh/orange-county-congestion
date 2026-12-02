@@ -49,6 +49,8 @@ def main():
     eda(out)
     print("STAGE sensitivity",flush=True)
     sensitivity(out)
+    from oc_congestion.evidence import build as evidence
+    evidence(out)
     print("STAGE analytical_queries",flush=True)
     queries(out);export(out)
     from oc_congestion.model import run as model

@@ -1,6 +1,6 @@
 # Recurring freeway congestion in Orange County
 
-**Where should Caltrans District 12 and OCTA planners investigate recurring freeway congestion first?** A single bad day can distort priorities, and an unreliable detector can make a busy location look uncongested. This system ranks monitored mainline sections by how often sustained congestion occurs on adequately observed weekdays, then shows its duration, timing and sensitivity to the measurement rules. Operations staff can inspect current lane-closure reports separately.
+**Where should Caltrans District 12 and OCTA planners investigate recurring freeway congestion first?** A single bad day can distort priorities, and an unreliable detector can make a busy location look uncongested. This system ranks monitored mainline sections by how often sustained congestion occurs on adequately observed weekdays, then shows its duration, timing and sensitivity to the measurement rules. Operations staff can also identify reported closure starts near historically monitored sections for a location-specific review.
 
 **[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Five analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
@@ -8,9 +8,19 @@ The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes sp
 
 ## Data and scale
 
-The historical analysis uses **all 1,042 available weekdays in 2022–2025** from Caltrans PeMS District 12: **766,856,056 source rows and 17.66 GB of compressed downloads**. There are 1,043 expected weekdays; the unavailable November 28, 2025 stays in coverage denominators. Three dated station metadata snapshots identify freeway, direction, location and physical section. The join retains **314,168,311 mainline observations**.
+The historical analysis uses **all 1,042 available weekdays in 2022–2025** from Caltrans PeMS District 12: **766,856,056 source rows and 17.66 GB of compressed downloads**. There are 1,043 expected weekdays; the unavailable November 28, 2025 stays in coverage denominators. Three dated station metadata snapshots identify freeway, direction, location and physical section. The analytical population is reconciled below; daily and period coverage gates are applied after the interval screen.
 
-The complete available weekday history was transformed in Google Cloud with Spark on **two separate Dataproc worker computers**, producing 305,613 episodes and 1,093,788 section-calendar days. The Spark stage took **1,692.1 seconds (28.2 minutes)**. Both worker hostnames and the application ID are recorded in [`run.json`](examples/final/run.json). This is a measured distributed run; 17.66 GB compressed alone does not establish that the data cannot fit on a laptop.
+| Population | Records |
+|---|---:|
+| Raw archive, all station types | 766,856,056 |
+| Mainline records in the source files | 314,388,496 |
+| After source-date audit | 314,323,795 |
+| After effective-metadata reconciliation | 314,168,311 |
+| After the 80% observed-share and numeric-validity screen | 179,494,835 |
+
+The [reconciled funnel](examples/final/population_funnel.json) accounts for every reduction. The date audit removes 64,701 off-date mainline rows; metadata reconciliation removes 35 unmatched rows and 155,449 observations belonging to a conflicting station version. Screening defines the usable interval population before daily and period eligibility.
+
+The complete available weekday history was transformed in Google Cloud with Spark on **two separate Dataproc worker computers**, producing 305,613 episodes and 1,093,788 section-calendar days. The Spark stage took **1,692.1 seconds (28.2 minutes)**. Both worker hostnames and the application ID are recorded in [`run.json`](examples/final/run.json). The recorded worker hosts and application identify the distributed execution.
 
 A second branch **polls the public Caltrans closure feed every five minutes and processes arriving snapshots with Spark Structured Streaming**. A durable streaming checkpoint and transactional sink support restarts. This actual streaming branch also meets the course's big-data alternative. Newly supplied, authorized PeMS daily files are discovered on the same schedule and processed through a separate Spark stream. Website retrieval of the latest PeMS files is not automated.
 
@@ -22,9 +32,10 @@ A second branch **polls the public Caltrans closure feed every five minutes and 
 | Tustin Ranch, I-5 northbound: **829 / 865 (95.8%)**; Main 1, I-5 southbound: **894 / 933 (95.8%)** | Compare recurrence with duration rather than choosing a location from a single metric |
 | The same **127 locations** qualify in every year; their equal-weight mean rises from **13.01 to 18.93 minutes (45.5%)** | Investigate persistence and change within this observed cohort; the result does not estimate countywide change |
 | **34.1%** of matched records report zero observed lane points; only **321 sections** qualify for the period ranking | Treat excluded sections as uncertain and prioritize detector-quality review rather than calling them uncongested |
-| A 30 mph cutoff retains **five** baseline top-ten locations; 40 mph retains **nine** | Review priorities across plausible definitions before choosing locations for a field study |
+| Full-history sensitivity: 30 mph retains **five** baseline top-ten locations; 40 mph retains **nine**, while mean section episode minutes increase **64.8%** | Review both rank stability and the magnitude of measured congestion before choosing locations for a field study |
+| A dated closure snapshot links **215** mainline closure reports to **215** historical sections within one mile of the reported start; **65** sections pass historical ranking coverage | Use a route-, direction- and distance-matched operations view. Nearby MacArthur SR-55 sections do not pass the historical period gate and retain an unknown recurrence |
 
-These results support screening and further investigation. They do not establish causes, unique traveler counts or the benefits of a road investment. Current closures cannot explain historical 2022–2025 congestion.
+These results support screening and further investigation. They do not establish causes, unique traveler counts or the benefits of a road investment. The closure join provides spatial investigation context. The 2026 closure windows do not overlap the 2022–2025 traffic history, so a same-date closure–episode association is not estimated.
 
 ## Architecture and layers
 
@@ -65,13 +76,13 @@ Recurrence is affected eligible days / eligible days. Mean minutes, frequency an
 
 ## Exploratory data analysis
 
-The executed [EDA notebook](notebooks/PeMS_Filtered_EDA.ipynb) profiles all **179,494,835 quality-screened five-minute observations**. It contains twelve figures, descriptive statistics, missing-value and domain checks, temporal and spatial comparisons, statistical tail review, and conclusions tied to pipeline choices. Interval patterns and coverage-qualified section outputs have separate denominators.
+The executed [EDA notebook](notebooks/PeMS_Filtered_EDA.ipynb) profiles all **179,494,835 quality-screened five-minute observations**. It contains thirteen figures, descriptive statistics, missing-value and domain checks, temporal and spatial comparisons, statistical tail review, and conclusions tied to pipeline choices. Interval patterns and coverage-qualified section outputs have separate denominators.
 
 The notebook includes the complete distributed profiling function. Its [CSV/JSON profiles and exported figures](examples/final/filtered_eda) are included, with a source-code hash and cloud execution provenance. Histogram bins and hourly totals also agree with the independent DuckDB profiles. Open the saved notebook directly in GitHub, or install `notebooks/requirements.txt` to regenerate its outputs locally. The notebook contains commands for a full cloud profile rebuild.
 
-## Five checked analytical queries
+## Checked analytical queries
 
-[`sql/analysis`](sql/analysis) contains runnable SQL for investigation priorities, episode boundaries, hourly timing, a fixed annual cohort and ranking robustness. Each query has a saved result, execution plan, SQL hash, parameters, timing and an independent check in [`examples/final/queries`](examples/final/queries). All five checks pass. The dashboard's **Analysis queries** tab shows the results and SQL for the recording.
+[`sql/analysis`](sql/analysis) contains runnable SQL for investigation priorities, episode boundaries, hourly timing, a fixed annual cohort and ranking robustness. Each query has a saved result, execution plan, SQL hash, parameters, timing and an independent check in [`examples/final/queries`](examples/final/queries). All five historical checks pass. A [sixth SQL query](sql/analysis/06_closure_location_context.sql) joins public closure starts to historical sections, deduplicates revisions and checks great-circle distances independently. Its [saved report](examples/final/closure_context/report.json) includes 0.25-, 0.5- and 1-mile sensitivity and explicitly identifies the nonoverlapping dates. The dashboard's **Analysis queries** tab shows the results and SQL for the recording.
 
 ## Run the saved demonstration
 
@@ -105,6 +116,8 @@ python scripts/check_derived_measures.py --output artifacts/final
 oc-congestion eda --output artifacts/final
 oc-congestion sensitivity --output artifacts/final
 oc-congestion queries --output artifacts/final
+python -m oc_congestion.evidence --output artifacts/final
+python -m oc_congestion.closure_context --output artifacts/final --snapshot examples/live/latest.json
 oc-congestion model --output artifacts/final
 oc-congestion check-model --output artifacts/final
 oc-congestion atlas-export --output artifacts/final
@@ -116,4 +129,4 @@ Batch requires an empty output directory. Supply `MONGODB_URI` privately to `oc-
 
 Isolation Forest trains on **606,965 earlier eligible station-days** and scores **581** held-out rows on December 31, 2025; **48** are review flags. Independent SQL matches model features and training-only baselines. The outputs are checked review aids, without incident labels or accuracy claims. Three MCP-assisted descriptive summaries have 24 checked numeric claims.
 
-DuckDB independently matches **305,613 episodes, 1,093,788 calendar days and all 321 eligible sections** with zero mismatches. A fresh server-side Atlas aggregation also matches all 321. Thirty-two focused tests pass. [Validation](docs/validation.md) explains evidence and limitations; [the demonstration guide](docs/submission_guide.md) connects the business question to the visual findings and repository walkthrough.
+DuckDB independently matches **305,613 episodes, 1,093,788 calendar days and all 321 eligible sections** with zero mismatches. A fresh server-side Atlas aggregation also matches all 321. Thirty-four focused local tests pass; the saved cloud execution also records 32 passing tests. [Validation](docs/validation.md) explains evidence and limitations; [the demonstration guide](docs/submission_guide.md) connects the business question to the visual findings and repository walkthrough.

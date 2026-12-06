@@ -2,7 +2,7 @@
 
 **Where should Caltrans District 12 and OCTA planners investigate recurring freeway congestion first?** A single bad day can distort priorities, and an unreliable detector can make a busy location look uncongested. This system ranks monitored mainline sections by how often sustained congestion occurs on adequately observed weekdays, then shows its duration, timing and sensitivity to the measurement rules. Operations staff can also identify reported closure starts near historically monitored sections for a location-specific review.
 
-**[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Five analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
+**[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
 The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes speaker notes and six sections: business problem, data sources, EDA, query results and evaluations, architecture, and findings. The [demonstration and submission guide](docs/submission_guide.md) outlines the live demonstration and repository walkthrough for a roughly ten-minute recording.
 
@@ -26,6 +26,10 @@ A second branch **polls the public Caltrans closure feed every five minutes and 
 
 ## Findings and decisions
 
+![Orange County investigation priorities, with the ten highest-ranked monitored sections and a northern county focus](examples/final/map/priority_map.png)
+
+The map locates the checked shortlist: Imperial1 on westbound SR-91 comes first under the recurrence ordering, followed by Tustin Ranch and Main 1 on I-5. The [ten mapped locations](examples/final/map/priority_locations.csv) retain the original ranking measures and dated station coordinates. County and highway geometry supplies geographic context; it does not change the analysis. [Source identities and map checks](examples/final/map/map_checks.json) accompany the result. Imperial1's highest hourly burden is **10–11 a.m.**, averaging **28.7 episode minutes per eligible weekday** in that hour.
+
 | Finding | Decision supported |
 |---|---|
 | Imperial1, SR-91 westbound has episodes on **845 / 877 eligible weekdays (96.4%)**, averaging **220.8 episode minutes** per eligible weekday | Put this monitored location on the recurring-congestion investigation shortlist; examine the hourly pattern and adjacent detectors before treating it as an independent bottleneck |
@@ -39,26 +43,45 @@ These results support screening and further investigation. They do not establish
 
 ## Architecture and layers
 
+Historical processing is operator-triggered by `cloud/run_pipeline.sh`. Each job must finish successfully before publication proceeds. The diagram separates pre-cloud source landing from the two-worker Spark transformation.
+
 ```mermaid
-flowchart LR
- P[Authenticated PeMS files and dated metadata] --> B[Bronze: audited Parquet and source manifests in Cloud Storage]
- B --> S[Spark on Dataproc: two worker computers]
- S --> SI[Silver: typed five-minute intervals, section identity, quality flags]
- SI --> G[Gold: episodes, daily and monthly measures, rankings]
- SI --> D[DuckDB independent reconstruction and five SQL queries]
- G --> D
- D --> V[Checked historical publication]
- V --> A[MongoDB Atlas: section documents and fresh MQL verification]
- A --> C[Verified gold pointer in Cloud Storage]
- C --> U[Public Cloud Run dashboard]
- G --> M[Chronological anomaly model and checked outputs]
- M --> U
- L[Public Caltrans closure feed] --> T[Scheduled cloud collector]
- T --> SS[Spark Structured Streaming]
- SS --> K[Durable sink and current snapshot]
- K --> U
- N[Authorized new PeMS file arrivals] --> T
+flowchart TB
+ P["PeMS downloads + dated metadata<br/>Authorized browser access / local machine"]
+ B["BRONZE · audited Parquet + source manifests<br/>Private Cloud Storage"]
+ S["SILVER · typed intervals + quality flags<br/>Spark / two-worker Dataproc"]
+ G["GOLD · episodes + calendar measures + rankings<br/>Spark / Dataproc → Cloud Storage"]
+ V["Independent checks + five SQL queries + model<br/>DuckDB / Dataproc driver"]
+ A["Section/month documents + MQL verification<br/>Python on driver → MongoDB Atlas"]
+ C["Verified tables + gold/current.json<br/>Private Cloud Storage"]
+ U["Streamlit dashboard<br/>Public Cloud Run"]
+ P -->|"Python source audit; gcloud storage upload before run"| B
+ B -->|"Spark read at batch start"| S
+ S -->|"Spark episode and aggregation stages"| G
+ G -->|"history_job.py; driver checks after Spark succeeds"| V
+ V -->|"publish_atlas.py; database load only after checks pass"| A
+ A -->|"Publish checked snapshot and pointer after MQL passes"| C
+ C -->|"cloud_store.py; bounded download on app load / refresh"| U
 ```
+
+The live branch has a separate five-minute trigger and persistent state. It supplies current closure context to the historical locations.
+
+```mermaid
+flowchart TB
+ F["Public Caltrans lane-closure JSON<br/>Caltrans HTTPS endpoint"]
+ T["pems-poll.timer → Python collector<br/>Persistent pems-live VM"]
+ SS["Spark Structured Streaming · availableNow<br/>pems-live VM"]
+ K["SQLite revisions + snapshot membership<br/>Streaming checkpoint / persistent VM disk"]
+ C["Latest normalized snapshot + collection status<br/>Private Cloud Storage"]
+ U["Live closure–location view<br/>Streamlit / Cloud Run"]
+ F -->|"Python HTTPS pull; timer every 300 seconds"| T
+ T -->|"Atomic inbox JSONL; process new files in each cycle"| SS
+ SS -->|"foreachBatch transactional writes; preserve checkpoint"| K
+ K -->|"live_tick.py uploads latest state after successful processing"| C
+ C -->|"App reads with 30-second cache; refreshes every 60 seconds"| U
+```
+
+Operator-supplied PeMS daily files follow a separate arrival stream on the same VM. The closure feed is collected automatically; the PeMS website is not polled for new traffic files. [Execution details](docs/cloud_pipeline.md) identify each script, trigger, host and output.
 
 | Layer | What it does | Data grain |
 |---|---|---|
@@ -76,9 +99,16 @@ Recurrence is affected eligible days / eligible days. Mean minutes, frequency an
 
 ## Exploratory data analysis
 
-The executed [EDA notebook](notebooks/PeMS_Filtered_EDA.ipynb) profiles all **179,494,835 quality-screened five-minute observations**. It contains thirteen figures, descriptive statistics, missing-value and domain checks, temporal and spatial comparisons, statistical tail review, and conclusions tied to pipeline choices. Interval patterns and coverage-qualified section outputs have separate denominators.
+The executed [EDA notebook](notebooks/PeMS_Filtered_EDA.ipynb) profiles all **179,494,835 quality-screened five-minute observations**. It contains fourteen figures, descriptive statistics, missing-value and domain checks, temporal and spatial comparisons, statistical tail review, and conclusions tied to pipeline choices. Interval patterns and coverage-qualified section outputs have separate denominators.
 
-The notebook includes the complete distributed profiling function. Its [CSV/JSON profiles and exported figures](examples/final/filtered_eda) are included, with a source-code hash and cloud execution provenance. Histogram bins and hourly totals also agree with the independent DuckDB profiles. Open the saved notebook directly in GitHub, or install `notebooks/requirements.txt` to regenerate its outputs locally. The notebook contains commands for a full cloud profile rebuild.
+The notebook includes the complete distributed profiling function. Its [CSV/JSON profiles and exported figures](examples/final/filtered_eda) are included, with a source-code hash and cloud execution provenance. Histogram bins and hourly totals also agree with the independent DuckDB profiles. Open the saved notebook directly in GitHub, or install `notebooks/requirements.txt` to regenerate its outputs locally. The notebook contains commands for a full cloud profile rebuild. Its final spatial finding locates the ranked sections using official geographic context. Rebuild the map from the saved results without cloud credentials:
+
+```bash
+pip install -r notebooks/requirements.txt
+python scripts/build_priority_map.py
+```
+
+This writes the map, the ten-location CSV and coordinate/source checks under `examples/final/map`.
 
 ## Checked analytical queries
 

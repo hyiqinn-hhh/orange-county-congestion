@@ -31,6 +31,25 @@ The historical bronze was landed from authenticated serial browser downloads and
 
 `cloud/history_job.py` runs Spark, independent verification, EDA, sensitivity, all five analytical queries, Atlas export and the chronological model checks. For this fixed 2022–2025 analysis it also compares all eligible rankings against the committed verified reference. `cloud/publish_atlas.py` then loads the cloud-derived documents, executes actual MQL, validates all returned values and publishes the fresh snapshot. The final `gold/current.json` has both `verified=true` and `atlas_live_verified=true`. Cloud Run reads this private pointer and downloads bounded serving tables. It refreshes cloud context every minute while the app is open, with a thirty-second cache; failures retain the last available results and show a warning.
 
+## Triggers, execution and data movement
+
+The historical path has an explicit operator trigger; the current closure path is scheduled. These are different execution patterns rather than a continuously running historical job.
+
+| Step | Trigger and mover | Execution location | Output |
+|---|---|---|---|
+| Acquire and land history | Authorized browser downloads, then `oc-congestion land` | Local machine | Audited mainline Parquet, metadata, file manifests and quarantine |
+| Upload bronze | `gcloud storage rsync` before the run | Local CLI → private Cloud Storage | Immutable source landing for cloud processing |
+| Transform bronze → silver → gold | `run_pipeline.sh` submits `history_job.py`; Spark stage dependencies | Dataproc master and two workers | Typed quality flags, physical sections, episodes and calendar aggregates in Cloud Storage |
+| Independently check and analyze | `history_job.py` continues after Spark succeeds | Dataproc driver; DuckDB uses two threads | Reconstructed measures, query results, EDA, sensitivity and model checks |
+| Load and verify Atlas | `run_pipeline.sh` submits `publish_atlas.py` after the history job succeeds | Python on Dataproc driver → Atlas | Section/month documents and independently checked MQL rankings |
+| Publish checked gold | `publish_atlas.py` only after checks and MQL succeed | Dataproc driver → Cloud Storage | Serving tables and `gold/current.json` |
+| Collect closures | `pems-poll.timer`, `OnUnitActiveSec=300s`; `live_tick.py` uses Python HTTPS | Persistent `pems-live` VM | Atomic raw inbox snapshot and collection timestamps |
+| Consume arriving closures | Same cycle invokes Spark `availableNow`; `foreachBatch` updates SQLite | Spark on `pems-live`; checkpoint and sink on VM disk | Report revisions and current snapshot membership |
+| Publish live context | Python upload after successful stream | `pems-live` → Cloud Storage | Latest normalized snapshot and collection status |
+| Serve results | Application load; cloud reads cached 30 seconds and live refresh every 60 seconds while open | Streamlit on Cloud Run | Historical charts, checked queries and spatial closure context |
+
+The README diagrams label these same transfers. Durable streaming checkpoints and the transactional sink must be preserved together. The historical Spark run is reproducible, while its saved job receipt remains evidence for the exact immutable runtime bundle used in that run.
+
 ## Reproduce the historical cloud run
 
 Prerequisites: authenticated Google Cloud CLI; a non-upgraded trial project with Dataproc, Compute, Storage, Cloud Build, Artifact Registry, Cloud Run and Secret Manager enabled; the audited bronze and three metadata files; sufficient regional quota; and an Atlas free cluster. The runtime identity is `pems-runtime@<project>.iam.gserviceaccount.com`, with Dataproc worker permission, object access to the dedicated bucket and secret access only to the Atlas URI. The builder identity needs access only to its source bucket, image repository and build logs. See [data sources](data_sources.md) for acquisition and rights.

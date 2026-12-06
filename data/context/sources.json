@@ -1,0 +1,26 @@
+[
+  {
+    "file": "orange_county.geojson",
+    "source": "U.S. Census Bureau TIGERweb, Counties",
+    "query_url": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/State_County/MapServer/5/query?where=GEOID%3D%2706059%27&outFields=GEOID%2CNAME&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0004&f=geojson",
+    "documentation": "https://www.census.gov/data/developers/data-sets/TIGERweb-map-service.html",
+    "retrieved_utc": "2026-12-06T15:57:30.726715+00:00",
+    "bytes": 2539,
+    "features": 1,
+    "sha256": "a964187e662eee364012d8a69258f4a658d68b9637fc30987fef13284f67dcd2",
+    "rights": "U.S. government geographic data; attribution retained",
+    "role": "Cartographic context only; does not alter PeMS rankings"
+  },
+  {
+    "file": "orange_county_highways.geojson",
+    "source": "Caltrans State Highway Network Postmiles",
+    "query_url": "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/SHN_Postmiles/FeatureServer/0/query?where=County%3D%27ORA%27&outFields=Route%2CCounty%2CDirection%2CPMRouteID&returnGeometry=true&outSR=4326&geometryPrecision=5&maxAllowableOffset=0.0005&f=geojson",
+    "documentation": "https://data.ca.gov/@caltrans/state-highway-network-postmiles",
+    "retrieved_utc": "2026-12-06T15:57:30.727353+00:00",
+    "bytes": 41846,
+    "features": 142,
+    "sha256": "03aeb2cf117b311712c2643b625bda31495930909717f414f8194240b3ee7d62",
+    "rights": "Creative Commons Attribution; California Open Data identifies no restrictions on public use",
+    "role": "Cartographic context only; does not alter PeMS rankings"
+  }
+]

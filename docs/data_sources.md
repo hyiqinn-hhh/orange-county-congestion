@@ -20,6 +20,19 @@ Official documentation: https://cwwp2.dot.ca.gov/lane-closure.html
 
 The public HTTPS feed refreshes approximately every five minutes. The collector enforces at least 300 seconds between attempts and records collection time separately from source revisions. A persistent cloud collector polls on a five-minute timer and Spark Structured Streaming consumes the arriving full snapshots. Collection status and the latest successful snapshot are published to Cloud Storage for the dashboard. The local example is a timestamped saved sample; the public dashboard uses cloud collection. The operational query matches current mainline closure starts to historical physical sections using freeway, direction and a one-mile great-circle radius. Planned windows do not automatically mean a closure is presently active, and current reports do not establish historical causes.
 
+## Geographic context for the location shortlist
+
+The priority map joins the checked ranking to the station coordinates already supplied by the dated PeMS metadata. Two small public layers provide geographic reference:
+
+| Source | Obtained and size | Role and rights |
+|---|---|---|
+| U.S. Census Bureau TIGERweb, county 06059 | Public ArcGIS query, WGS84 GeoJSON; one Orange County feature, 2,539 bytes | County outline. U.S. government geographic data; Census attribution retained |
+| Caltrans State Highway Network Postmiles, `County='ORA'` | Public ArcGIS query, WGS84 GeoJSON; 142 highway line features, 41,846 bytes | Freeway context. California Open Data identifies Creative Commons Attribution and no restrictions on public use; Caltrans attribution retained |
+
+The [Census service documentation](https://www.census.gov/data/developers/data-sets/TIGERweb-map-service.html) and [Caltrans dataset](https://data.ca.gov/@caltrans/state-highway-network-postmiles) describe the sources. The exact query URLs, retrieval times and checksums are in [`data/context/sources.json`](../data/context/sources.json). Geometry was retrieved on December 6, 2026 and generalized at the source for a small overview map. It is cartographic context, not evidence of road conditions during 2022–2025.
+
+`python scripts/build_priority_map.py` reproduces the figure and top-ten coordinates from the repository. The map checks require ten unique qualified sections with valid coordinates, verify that they fall inside the county, and preserve the checked recurrence and duration values. North is up; a local equirectangular projection approximates miles at Orange County's latitude. Closely spaced detectors can observe the same queue, so ten points do not imply ten independent bottlenecks.
+
 ## Access and redistribution
 
 Raw authenticated PeMS downloads are omitted from the repository and submission archive. Reproduction requires the reader's own PeMS access. Small derived results, source checksums, configuration, SQL, code and checked reports are supplied. The saved closure sample is public source material with its collection timestamp. No account credentials are included.

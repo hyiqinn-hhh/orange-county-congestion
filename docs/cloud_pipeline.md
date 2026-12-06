@@ -13,7 +13,7 @@ The [public Cloud Run dashboard](https://pems-dashboard-1084079561709.us-central
 | DuckDB | Independent numeric-quality/episode reconstruction, eligibility checks, sensitivity and five SQL queries; driver-local, two threads |
 | MongoDB Atlas | Free cluster, bounded section/month documents, fresh MQL ranking verification, indexed lookup and text search |
 | Persistent collection VM | `e2-medium`; a five-minute timer retrieves closure JSON, discovers authorized PeMS arrivals and runs Spark Structured Streaming |
-| Cloud Run | Public Streamlit interface; 0 minimum / 1 maximum instance, 1 CPU and 1 GiB memory |
+| Cloud Run | Public Streamlit interface; 0 minimum / 1 maximum instance, 1 CPU and 1 GiB memory; 30-minute request timeout |
 
 Spark job `f3b2fee1660e4e60b5bfb0e7b8b33ac6` completed the full historical run. Application `application_1795402693503_0001` processed input partitions on both worker hosts. The Spark batch stage took 1,692.074 seconds. Fresh Atlas publication job `bd5caa3d7000471693b997ff403fb138` also completed, with zero discrepancies across 321 eligible sections.
 
@@ -29,7 +29,7 @@ Parquet fits column selection and partition scans. Atlas documents fit bounded s
 
 The historical bronze was landed from authenticated serial browser downloads and uploaded with all file audits. Raw gzip files remain outside the repository and cloud historical storage. The complete available weekday **silver/gold transformation runs in the cloud**; source landing is explicitly a pre-cloud step. The source inventory records 17.66 GB compressed. The worker-host evidence demonstrates distributed transformation, and actual scheduled Spark streaming supplies the course’s streaming scale criterion.
 
-`cloud/history_job.py` runs Spark, independent verification, EDA, sensitivity, all five analytical queries, Atlas export and the chronological model checks. For this fixed 2022–2025 analysis it also compares all eligible rankings against the committed verified reference. `cloud/publish_atlas.py` then loads the cloud-derived documents, executes actual MQL, validates all returned values and publishes the fresh snapshot. The final `gold/current.json` has both `verified=true` and `atlas_live_verified=true`. Cloud Run reads this private pointer and downloads bounded serving tables. It refreshes cloud context every minute while the app is open, with a thirty-second cache; failures retain the last available results and show a warning.
+`cloud/history_job.py` runs Spark, independent verification, EDA, sensitivity, all five analytical queries, Atlas export and the chronological model checks. For this fixed 2022–2025 analysis it also compares all eligible rankings against the committed verified reference. `cloud/publish_atlas.py` then loads the cloud-derived documents, executes actual MQL, validates all returned values and publishes the fresh snapshot. The final `gold/current.json` has both `verified=true` and `atlas_live_verified=true`. Cloud Run reads this private pointer and downloads bounded serving tables. The interface keeps ranking summaries in a small cache. For daily detail, Arrow filters Parquet to the selected physical section and the seven required fields before converting to pandas; at most eight section results are cached. The complete 1,093,788-row calendar stays on disk, while Imperial1’s view returns all 1,043 calendar days with eligibility gaps and zero-episode days preserved. It refreshes cloud context every minute while the app is open, with a thirty-second cache; failures retain the last available results and show a warning.
 
 ## Triggers, execution and data movement
 
@@ -115,7 +115,7 @@ gcloud run deploy pems-dashboard --project="$GCP_PROJECT" --account="$GCP_ACCOUN
   --region="$REGION" --image="$IMAGE" --scaling=auto \
   --service-account="pems-runtime@$GCP_PROJECT.iam.gserviceaccount.com" \
   --set-env-vars="PEMS_BUCKET=$PEMS_BUCKET" --min=0 --max=1 \
-  --cpu=1 --memory=1Gi --concurrency=20 --allow-unauthenticated
+  --cpu=1 --memory=1Gi --concurrency=20 --timeout=1800 --allow-unauthenticated
 ```
 
 Public access applies to the dashboard; source storage, secret and database credentials remain private.

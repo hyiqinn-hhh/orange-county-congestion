@@ -1,0 +1,25 @@
+{
+  "dashboard_revision": "pems-dashboard-00008-w6g",
+  "build": "2a1f5708-12c2-4dc1-9b28-b4a7f8ad02fe",
+  "memory_limit": "1Gi",
+  "serving_read": {
+    "method": "Arrow predicate and column selection before conversion to pandas",
+    "full_calendar_rows": 1093788,
+    "selected_section_rows_checked": 1043,
+    "required_columns": 7,
+    "max_cached_section_results": 8
+  },
+  "checks": {
+    "local_unit_tests_passed": 36,
+    "independent_duckdb_daily_detail_matches": 3,
+    "local_dashboard_initial_render": true,
+    "local_station_filter_and_reset": true,
+    "deployed_results_refresh": true,
+    "deployed_checked_query": true,
+    "deployed_streaming_collection_age_visible": true
+  },
+  "source_sha256": {
+    "app.py": "381957b32169fc80aee552a50ce9804f5de44fa37e5db14adc8200a2747d7cf4",
+    "src/oc_congestion/serving.py": "9ff71b3d906569edadaa09467e82dc99eba8621715024d20eceea10ccef872dc"
+  }
+}

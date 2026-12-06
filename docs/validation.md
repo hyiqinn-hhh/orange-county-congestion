@@ -54,3 +54,9 @@ Saved gold supports an offline demonstration without raw source files. Rebuildin
 ## Spatial operational query
 
 The closure join checks latest-revision deduplication, exact freeway/direction, noncancelled mainline reports and a one-mile great-circle radius. A scalar calculation independently checks every returned distance and reconstructs the complete expected closure–section pair set. Unique closure–section pairs and three proximity radii are checked. Source identities, SQL hash, query environment and measured local runtime accompany the result. Tests cover repeated revisions, moved closure coordinates, opposite directions, other routes, ramps and cancelled reports. The output is spatial context; the absence of overlapping source years prevents a same-date episode association test.
+
+## Dashboard daily-detail reads
+
+The dashboard filters Parquet to one selected section and seven required fields before converting to pandas. It retains ineligible days and eligible days with no episodes. The full calendar remains available in the serving file; it is not copied into each browser session. The daily-detail cache holds at most eight section results.
+
+The three leading section views each return all 1,043 calendar days and agree exactly with an independent DuckDB selection of the same fields. Focused tests also check eligibility gaps, zero-episode days, and an unmatched section. The local suite contains 36 passing tests. The saved historical cloud test receipt remains evidence for its original runtime bundle.

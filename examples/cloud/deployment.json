@@ -9,12 +9,15 @@
   "spark_executor_cores": 4,
   "spark_executor_memory": "6g",
   "dashboard_url": "https://pems-dashboard-1084079561709.us-central1.run.app",
-  "dashboard_revision": "pems-dashboard-00007-wzg",
+  "dashboard_revision": "pems-dashboard-00008-w6g",
   "dashboard_min_instances": 0,
   "dashboard_max_instances": 1,
   "streaming_schedule_seconds": 300,
   "collection_shutdown_utc": "2026-12-12T06:30:00Z",
   "historical_runtime_bundle_sha256": "6277de3d23490e951deb9c062e090977846bf921d83462d86767de8e21d9feb0",
-  "dashboard_build": "231a31fd-dc86-4d60-9650-1a73cebfbad6",
-  "dashboard_scaling": "automatic"
+  "dashboard_build": "2a1f5708-12c2-4dc1-9b28-b4a7f8ad02fe",
+  "dashboard_scaling": "automatic",
+  "dashboard_image_digest": "sha256:22b35d00a0ca483a12484739a3458678ee0df54070f51e918b8c0565b8913c05",
+  "dashboard_memory": "1Gi",
+  "dashboard_timeout_seconds": 1800
 }

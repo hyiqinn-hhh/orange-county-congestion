@@ -74,16 +74,23 @@ def read_tables(directory):
                 ["recurrence", "mean_episode_min", "station_id"],
                 ascending=[False, False, True],
             )
-        daily = None
+        daily_path = None
         for name in ["station_day.parquet", "section_day_top10.parquet"]:
             if (p / name).exists():
-                daily = pd.read_parquet(p / name)
+                daily_path = str(p / name)
                 break
-        return rankings, daily, str(p)
+        return rankings, daily_path, str(p)
     raise FileNotFoundError("No analytical results or committed example found")
 
 
-rank, daily, active_directory = read_tables(str(root))
+@st.cache_data(max_entries=8, show_spinner=False)
+def read_daily_detail(path, identity, section_id, file_modified_ns):
+    from oc_congestion.serving import read_section_days
+
+    return read_section_days(path, identity, section_id)
+
+
+rank, daily_path, active_directory = read_tables(str(root))
 root = Path(active_directory)
 if rank.empty:
     st.info("No sections passed the coverage requirements for this analysis window.")
@@ -247,8 +254,10 @@ with tabs[1]:
             st.caption(
                 "Passages count traffic at this detector. The same traveler can pass several detectors."
             )
-        if daily is not None:
-            d = daily[daily[identity].eq(sid)].copy()
+        if daily_path is not None:
+            d = read_daily_detail(
+                daily_path, identity, sid, Path(daily_path).stat().st_mtime_ns
+            )
             if d.empty:
                 st.info(
                     "The compact example includes daily detail for the top ten sections. Run the pipeline for daily detail at every section."

@@ -30,7 +30,16 @@ Aim for about 12–13 minutes and stay below 15. Use the notes as cues. Spend ro
 
 At the start of part 5, state the individual engineering contribution directly: “I built the source audit and metadata reconciliation, the distributed Spark transformations, the independent DuckDB and Atlas checks, the scheduled streaming branch, and the cloud dashboard.” Explain the responsibility of each platform while following the diagram's labeled arrows.
 
-In the public dashboard, use **Analysis queries** to show two checked questions and their results. Briefly open **Query logic** to show where the implementation lives without reading code. **Data quality → Analysis coverage** contains the cloud worker evidence. **Live closure context** shows collection age, timer outcome and the joined closure–location view. First set Freeway to 55, Direction to S and search FOURTH 1 to show 817/879 historical affected days (92.9%) near closure starts. Then switch Direction to N and search MACARTHUR. Show the nearby detector locations and their missing full-period recurrence; explain that this is spatial investigation context, not a same-date association. Clear those filters afterward. Closure reports change, so a named example may disappear from the live feed. If it does, use another current matched report and show the dated saved example on slide 18 without describing it as current. A scheduled closure snapshot is actual arriving data; the dated PeMS file intake is an archived demonstration.
+The live demonstration belongs on slide 14 and should take about 75–90 seconds. Use the running dashboard in the recording:
+
+1. Set **Freeway=All**, **Direction=All**, and clear **Station name or ID**.
+2. Open **Live closure context**. Show the **collection age**, latest successful collection time, and **Collection and processing status**. Explain that the five-minute timer retrieves public Caltrans closure snapshots and Spark Structured Streaming processes arrivals. Read the current age from the screen.
+3. Open **Analysis queries**. In **Analysis question**, select **Where should investigation begin?** Show Imperial1 on SR-91 westbound: **845 / 877 eligible weekdays (96.4%)** and **220.8 episode minutes per eligible weekday**. Point to the **passed result check** and explain that the pipeline independently verified the saved results. Briefly expand **Query logic** if time allows.
+4. Return to slide 15 for the mapped priorities.
+
+The dashboard serves checked results; opening a query view does not rerun the distributed history. If collection age shows stale data or a failed poll, describe that status accurately and distinguish the timestamped saved example from current data. The separate PeMS daily-file intake uses an archived source date.
+
+Optional follow-up: **Which hours deserve attention?** shows Imperial1's 10–11 a.m. peak. A closure-location example can be found by selecting **Freeway=55**, **Direction=S**, and searching **FOURTH 1** in **Live closure context**. Live reports change, so a named example may disappear. Slide 18 retains the dated December 2, 2026 spatial match. Current closures and 2022–2025 traffic have nonoverlapping dates, so the join supplies operational location context rather than a same-date association. Clear filters before ending the demo.
 
 On slide 15, point to Imperial1 on SR-91, then Tustin Ranch and Main 1 on I-5. Explain that the map locates the shortlist and that neighboring detectors may share a queue. Close with the location, inspection window and uncertainty shown on slide 19.
 

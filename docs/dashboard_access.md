@@ -20,4 +20,4 @@ The closure-location join supplies current spatial context for historical monito
 
 Cloud Run uses zero minimum instances and a one-instance maximum. The small collector is scheduled to stop on December 12, 2026 at 00:30 Central. Its stop does not stop the historical dashboard, but the collection-age display will then increase until collection resumes. The account remains a Free Trial account, currently ending December 29, 2026. Hosted availability depends on the trial and available credit.
 
-The submitted ZIP includes the presentation and an approximately 11-minute 33-second recording. Saved query outputs, the executed EDA notebook and local application code remain available in the repository independently of cloud hosting.
+The submitted ZIP includes the presentation and an approximately 12-minute recording. Saved query outputs, the executed EDA notebook and local application code remain available in the repository independently of cloud hosting.

@@ -2,9 +2,11 @@
 
 **Where should Caltrans District 12 and OCTA planners investigate recurring freeway congestion first?** A single bad day can distort priorities, and an unreliable detector can make a busy location look uncongested. This system ranks monitored mainline sections by how often sustained congestion occurs on adequately observed weekdays, then shows its duration, timing and sensitivity to the measurement rules. Operations staff can also identify reported closure starts near historically monitored sections for a location-specific review.
 
-**[Open the cloud dashboard](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
+**[Dashboard URL (service stopped)](https://pems-dashboard-1084079561709.us-central1.run.app)** · [Data sources](docs/data_sources.md) · [Architecture and deployment](docs/cloud_pipeline.md) · [Analytical queries](sql/analysis/README.md) · [Validation](docs/validation.md)
 
 The [presentation](presentation/Orange_County_Congestion_Final.pptx) includes speaker notes and six sections: business problem, data sources, EDA, query results and evaluations, architecture, and findings. The [demonstration and submission guide](docs/submission_guide.md) outlines the live demonstration and repository walkthrough for a roughly ten-minute recording.
+
+The cloud service is stopped and billing is closed. Saved results, the presentation and its recorded demonstration document the completed system. Local reproduction uses the repository’s example outputs. [Execution measurements and cost scope](docs/performance.md) distinguish the full Spark batch from bounded query checks.
 
 ## Data and scale
 

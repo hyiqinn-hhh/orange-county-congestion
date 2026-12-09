@@ -2,9 +2,9 @@
 
 Caltrans District 12 and OCTA planners use the historical ranking to select monitored locations for further investigation. Operations staff can identify current closure starts near historical monitored locations, using an explicitly spatial join. The system preserves observation quality and makes the denominator behind each priority visible.
 
-## Working deployment
+## Deployment and execution evidence
 
-The [public Cloud Run dashboard](https://pems-dashboard-1084079561709.us-central1.run.app) serves checked gold from private Cloud Storage. Spark, DuckDB and MongoDB Atlas each perform a distinct course-platform role. The README contains the architecture map.
+The deployed [Cloud Run dashboard](https://pems-dashboard-1084079561709.us-central1.run.app) serves checked gold from private Cloud Storage when enabled. The service is currently stopped and cloud billing is closed. Saved outputs and the recorded demonstration document the completed deployment. Spark, DuckDB and MongoDB Atlas each perform a distinct course-platform role. The README contains the architecture map.
 
 | Component | Job and configuration |
 |---|---|
@@ -130,6 +130,11 @@ Unknown metadata and route/direction conflicts are excluded, metadata age is sho
 
 ## Operations and trial boundary
 
-Inspect `gold/current.json`, the job states, `cloud_verification.json` and `live/status.json`. On the collection computer, use `systemctl status pems-poll.timer` and `journalctl -u pems-poll.service`. The scheduled stop is December 12, 2026 at 00:30 Central, shortly after the submission deadline.
+Inspect `gold/current.json`, the job states, `cloud_verification.json` and `live/status.json`. On the collection computer, use `systemctl status pems-poll.timer` and `journalctl -u pems-poll.service`. The deployed collector and dashboard are stopped, and cloud billing is closed. The commands in this document describe reproduction in a separately authorized project.
 
 The large cluster has a two-hour maximum lifetime and twenty-minute idle deletion and is stopped after publication. Cloud Run has zero minimum instances and one maximum instance. Stored objects and stopped disks still consume trial credit. The billing account must remain **Free trial**: never select Upgrade. Budget alerts are not a spending cap. Check trial state and remaining credit before future cloud operations; do not convert this project to paid billing.
+
+
+## Execution measurements
+
+The full Spark batch completed in 28.2 minutes with tasks on both worker hosts. The [performance analysis](performance.md) includes the saved local annual run, explains why the two timings are not a controlled speedup benchmark, and separates a Dataproc management-fee estimate from unmeasured total job cost.

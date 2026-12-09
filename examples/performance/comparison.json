@@ -1,0 +1,53 @@
+{
+  "measured_runs": [
+    {
+      "run": "local_2022",
+      "source": "local_2022_run.json",
+      "engine": "Spark 3.5.3 local[2]",
+      "period": "2022",
+      "rows": 76901760,
+      "row_definition": "Mainline rows in the saved local annual batch",
+      "runtime_seconds": 725.034
+    },
+    {
+      "run": "cloud_full_history",
+      "source": "../final/run.json",
+      "engine": "Spark 3.5.3 YARN, two worker hosts",
+      "period": "2022–2025",
+      "rows": 314168311,
+      "row_definition": "Metadata-matched mainline rows in the cloud batch",
+      "runtime_seconds": 1692.074
+    }
+  ],
+  "comparison_scope": "Observed runs with different input dates, formats, rules and hardware. No controlled speedup or cost-efficiency ratio is reported.",
+  "timing_scope": "Spark batch wall time. Includes multiple transformations and output stages. Isolated full-history episode-query time is unavailable.",
+  "independent_query_audit": {
+    "source": "../final/queries/verification.json",
+    "query": "02_episode_boundaries.sql",
+    "station_id": 1204023,
+    "date": "2022-01-18",
+    "runtime_seconds": 0.026551,
+    "all_selected_episodes_match": true,
+    "scope": "One selected station-day, date-pruned input"
+  },
+  "management_fee_estimate": {
+    "currency": "USD",
+    "vcpus": 12,
+    "rate_per_vcpu_hour": 0.01,
+    "stage_hours": 0.47002055555555555,
+    "estimated_component_cost": 0.056402466666666665,
+    "price_source": "https://cloud.google.com/products/managed-service-for-apache-spark/pricing",
+    "price_accessed": "2026-12-09",
+    "scope": "Dataproc management fee for the timed stage only",
+    "excluded": [
+      "Compute Engine VMs",
+      "disks",
+      "Cloud Storage",
+      "networking",
+      "startup",
+      "idle time",
+      "other jobs"
+    ],
+    "actual_per_run_total_cost": null
+  }
+}

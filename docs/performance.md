@@ -32,4 +32,4 @@ For the measured Spark stage, that component is:
 
 This is a derived component estimate, not a total job bill. It excludes Compute Engine VMs, disks, Cloud Storage, networking, startup, idle time and other jobs. The saved evidence does not contain an actual per-run total cost. Local hardware and electricity costs were not measured either.
 
-The [machine-readable comparison](../examples/performance/comparison.json) records the timing scopes, assumptions and exclusions. Cloud billing is closed and the dashboard service is stopped. The presentation recording and committed results provide the demonstration evidence.
+The [machine-readable comparison](../examples/performance/comparison.json) records the timing scopes, assumptions and exclusions. The [public dashboard](https://pems-dashboard-1084079561709.us-central1.run.app/) serves the checked outputs without a sign-in requirement. Current serving uses the existing Free Trial account. These serving costs are separate from the historical stage estimate above. The presentation recording and committed results also provide demonstration evidence.
